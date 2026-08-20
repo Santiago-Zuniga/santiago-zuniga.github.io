@@ -24,4 +24,4 @@ Beyond the computer screen, I also enjoy hands-on experimental work. I have prac
 
 Feel free to explore the links above to see my latest projects! If this interests you, let's connect!
 
-{{< iconify academicons google-scholar}} [Google Scholar](https://scholar.google.com/citations?user=7od93ngAAAAJ&hl=en) | {{< iconify tabler brand-linkedin >}} [LinkedIn](https://www.linkedin.com/in/zunigasantiago/) | {{< iconify tabler mail >}} [Email Me](mailto:santiago.zuniga@ib.edu.ar)
+{{< iconify tabler school >}} [Google Scholar](https://scholar.google.com/citations?user=7od93ngAAAAJ&hl=en) | {{< iconify tabler brand-linkedin >}} [LinkedIn](https://www.linkedin.com/in/zunigasantiago/) | {{< iconify tabler mail >}} [Email Me](mailto:santiago.zuniga@ib.edu.ar)
