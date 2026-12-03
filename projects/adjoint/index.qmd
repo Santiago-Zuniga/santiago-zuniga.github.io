@@ -12,7 +12,7 @@ Usually, fixing this means guessing a tapered wall angle or sketching a few baff
 
 In traditional CFD design, you start with a geometry and compute how it performs. Inverse design flips that problem on its head: you define the performance you want—such as uniform flow distribution and low pressure drop—and ask how the geometry should change to get there.
 
-If a shape or porous domain is parameterized by $N$ design variables $\bm{\alpha} = (\alpha_1, \dots, \alpha_N)$, computing gradients with finite differences requires perturbing each variable one by one and running $N + 1$ full flow simulations per optimization step. When $N$ reaches hundreds of B-spline control points or tens of thousands of porous cells, brute-force sensitivity analysis becomes impossible.
+If a shape or porous domain is parameterized by $N$ design variables $\boldsymbol{\alpha} = (\alpha_1, \dots, \alpha_N)$, computing gradients with finite differences requires perturbing each variable one by one and running $N + 1$ full flow simulations per optimization step. When $N$ reaches hundreds of B-spline control points or tens of thousands of porous cells, brute-force sensitivity analysis becomes impossible.
 
 The **continuous adjoint method** eliminates that bottleneck by solving a single linear companion PDE system whose computational cost is completely independent of $N$. For steady, incompressible laminar flow, the primal velocity $\mathbf{U}$ and kinematic pressure $p$ satisfy conservation of mass and momentum:
 
@@ -24,7 +24,7 @@ $$
 where $\alpha(\beta)\mathbf{U}$ is a Brinkman porous resistance term (identically zero for pure-fluid shape optimization). To find how a scalar performance objective $J$ responds to geometric or material changes without computing state perturbations $(\delta\mathbf{U}, \delta p)$, we form an **augmented Lagrangian** by weighting the governing residuals with two Lagrange multiplier fields—the **adjoint velocity** $\mathbf{U}_a$ and **adjoint pressure** $p_a$:
 
 $$
-\mathcal{L}(\mathbf{U}, p, \bm{\alpha}; \mathbf{U}_a, p_a) = J - \int_{\Omega} \mathbf{U}_a \cdot \mathbf{R}_M \, d\Omega + \int_{\Omega} p_a R_C \, d\Omega
+\mathcal{L}(\mathbf{U}, p, \boldsymbol{\alpha}; \mathbf{U}_a, p_a) = J - \int_{\Omega} \mathbf{U}_a \cdot \mathbf{R}_M \, d\Omega + \int_{\Omega} p_a R_C \, d\Omega
 $$
 
 Taking the first variation $\delta\mathcal{L} = 0$ and integrating by parts transfers all spatial derivatives off $(\delta\mathbf{U}, \delta p)$ and onto $(\mathbf{U}_a, p_a)$, yielding the **continuous adjoint equations**:
@@ -68,7 +68,7 @@ As shown in Figure 2, the optimizer rapidly eliminates $70.8\%$ of the flow part
 However, looking at the deformed wall profile (Figure 3) and the resulting velocity field (Figure 4) reveals the catch. Because outer-wall morphing cannot place anything inside the channel, the only way it can force fluid into the early branches is by pinching the header. The bottom wall rises into a crest around $x = 215\text{ mm}$ ($\Delta y = +15.8\text{ mm}$), throttling the channel by $26\%$, and then dips into a trough downstream. That rapid expansion causes the flow to separate along the lower wall, creating a recirculation pocket that penalizes total pressure dissipation $J_{Pt}$ by $+14.8\%$ ($K_L$ jumps from $1.663$ to $1.908$).
 
 ::: {layout-ncol=1}
-![Figure 3: Branch flow fraction trajectories and deformed bottom wall elevation from Cycle 1 to Cycle 20.](figs/manifold_wall_and_branches.png){group="shape"}
+![Figure 3: Branch flow fraction trajectories (left) and deformed bottom wall elevation (right) from Cycle 1 to Cycle 20.](figs/manifold_wall_and_branches.png){group="shape"}
 :::
 
 ::: {layout-ncol=1}

@@ -216,7 +216,7 @@ window.Quarto = {
 <section id="how-continuous-adjoint-optimization-works" class="level2">
 <h2 class="anchored" data-anchor-id="how-continuous-adjoint-optimization-works">How continuous adjoint optimization works</h2>
 <p>In traditional CFD design, you start with a geometry and compute how it performs. Inverse design flips that problem on its head: you define the performance you want—such as uniform flow distribution and low pressure drop—and ask how the geometry should change to get there.</p>
-<p>If a shape or porous domain is parameterized by <span class="math inline">\(N\)</span> design variables <span class="math inline">\(\bm{\alpha} = (\alpha_1, \dots, \alpha_N)\)</span>, computing gradients with finite differences requires perturbing each variable one by one and running <span class="math inline">\(N + 1\)</span> full flow simulations per optimization step. When <span class="math inline">\(N\)</span> reaches hundreds of B-spline control points or tens of thousands of porous cells, brute-force sensitivity analysis becomes impossible.</p>
+<p>If a shape or porous domain is parameterized by <span class="math inline">\(N\)</span> design variables <span class="math inline">\(\boldsymbol{\alpha} = (\alpha_1, \dots, \alpha_N)\)</span>, computing gradients with finite differences requires perturbing each variable one by one and running <span class="math inline">\(N + 1\)</span> full flow simulations per optimization step. When <span class="math inline">\(N\)</span> reaches hundreds of B-spline control points or tens of thousands of porous cells, brute-force sensitivity analysis becomes impossible.</p>
 <p>The <strong>continuous adjoint method</strong> eliminates that bottleneck by solving a single linear companion PDE system whose computational cost is completely independent of <span class="math inline">\(N\)</span>. For steady, incompressible laminar flow, the primal velocity <span class="math inline">\(\mathbf{U}\)</span> and kinematic pressure <span class="math inline">\(p\)</span> satisfy conservation of mass and momentum:</p>
 <p><span class="math display">\[
 R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
@@ -224,7 +224,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 \]</span></p>
 <p>where <span class="math inline">\(\alpha(\beta)\mathbf{U}\)</span> is a Brinkman porous resistance term (identically zero for pure-fluid shape optimization). To find how a scalar performance objective <span class="math inline">\(J\)</span> responds to geometric or material changes without computing state perturbations <span class="math inline">\((\delta\mathbf{U}, \delta p)\)</span>, we form an <strong>augmented Lagrangian</strong> by weighting the governing residuals with two Lagrange multiplier fields—the <strong>adjoint velocity</strong> <span class="math inline">\(\mathbf{U}_a\)</span> and <strong>adjoint pressure</strong> <span class="math inline">\(p_a\)</span>:</p>
 <p><span class="math display">\[
-\mathcal{L}(\mathbf{U}, p, \bm{\alpha}; \mathbf{U}_a, p_a) = J - \int_{\Omega} \mathbf{U}_a \cdot \mathbf{R}_M \, d\Omega + \int_{\Omega} p_a R_C \, d\Omega
+\mathcal{L}(\mathbf{U}, p, \boldsymbol{\alpha}; \mathbf{U}_a, p_a) = J - \int_{\Omega} \mathbf{U}_a \cdot \mathbf{R}_M \, d\Omega + \int_{\Omega} p_a R_C \, d\Omega
 \]</span></p>
 <p>Taking the first variation <span class="math inline">\(\delta\mathcal{L} = 0\)</span> and integrating by parts transfers all spatial derivatives off <span class="math inline">\((\delta\mathbf{U}, \delta p)\)</span> and onto <span class="math inline">\((\mathbf{U}_a, p_a)\)</span>, yielding the <strong>continuous adjoint equations</strong>:</p>
 <p><span class="math display">\[
@@ -283,8 +283,8 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/manifold_wall_and_branches.png" class="lightbox" data-gallery="shape" title="Figure 3: Branch flow fraction trajectories and deformed bottom wall elevation from Cycle 1 to Cycle 20."><img src="figs/manifold_wall_and_branches.png" class="img-fluid figure-img" alt="Figure 3: Branch flow fraction trajectories and deformed bottom wall elevation from Cycle 1 to Cycle 20."></a></p>
-<figcaption>Figure 3: Branch flow fraction trajectories and deformed bottom wall elevation from Cycle 1 to Cycle 20.</figcaption>
+<p><a href="figs/manifold_wall_and_branches.png" class="lightbox" data-gallery="shape" title="Figure 3: Branch flow fraction trajectories (left) and deformed bottom wall elevation (right) from Cycle 1 to Cycle 20."><img src="figs/manifold_wall_and_branches.png" class="img-fluid figure-img" alt="Figure 3: Branch flow fraction trajectories (left) and deformed bottom wall elevation (right) from Cycle 1 to Cycle 20."></a></p>
+<figcaption>Figure 3: Branch flow fraction trajectories (left) and deformed bottom wall elevation (right) from Cycle 1 to Cycle 20.</figcaption>
 </figure>
 </div>
 </div>
