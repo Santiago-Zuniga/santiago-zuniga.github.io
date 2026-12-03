@@ -235,7 +235,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 </section>
 <section id="simulation-details" class="level2">
 <h2 class="anchored" data-anchor-id="simulation-details">Simulation details</h2>
-<p>The baseline geometry is a planar dividing manifold with a <span class="math inline">\(560\text{ mm}\)</span> long header, an initial height of <span class="math inline">\(H_0 = 60\text{ mm}\)</span>, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by <span class="math inline">\(10\text{ mm}\)</span> in the spanwise direction with <code>empty</code> front and back patches to keep the simulations strictly 2D.</p>
+<p>The baseline geometry is a planar dividing manifold with a <span class="math inline">\(560\text{ mm}\)</span> long header, an initial height of <span class="math inline">\(H_0 = 60\text{ mm}\)</span>, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by <span class="math inline">\(10\text{ mm}\)</span> in the spanwise direction with <code>empty</code> front and back patches to keep the simulations strictly 2D. A toy case, but simple ebough to understand the basics.</p>
 <p>The working fluid is a steady, incompressible laminar flow at <span class="math inline">\(Re_H = 300\)</span> (<span class="math inline">\(\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}\)</span>, <span class="math inline">\(\rho = 1\text{ kg/m}^3\)</span>), entering from the left at a uniform <span class="math inline">\(0.5\text{ m/s}\)</span> with uniform static gauge pressure (<span class="math inline">\(p = 0\)</span>) at all six outlets and <code>noSlip</code> walls everywhere else.</p>
 <div class="quarto-layout-panel" data-layout-ncol="1">
 <div class="quarto-layout-row">
@@ -439,7 +439,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/manifold_velocity_comparison.jpg" class="lightbox" data-gallery="benchmark" title="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."><img src="figs/manifold_velocity_comparison.jpg" class="img-fluid figure-img" alt="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."></a></p>
+<p><a href="figs/manifold_velocity_comparison.png" class="lightbox" data-gallery="benchmark" title="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."><img src="figs/manifold_velocity_comparison.png" class="img-fluid figure-img" alt="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."></a></p>
 <figcaption>Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at <span class="math inline">\(Re_H = 300\)</span>.</figcaption>
 </figure>
 </div>

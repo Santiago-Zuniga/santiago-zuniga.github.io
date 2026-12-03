@@ -38,7 +38,7 @@ Physically, this system mirrors the incompressible Navier–Stokes equations, ex
 
 ## Simulation details
 
-The baseline geometry is a planar dividing manifold with a $560\text{ mm}$ long header, an initial height of $H_0 = 60\text{ mm}$, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by $10\text{ mm}$ in the spanwise direction with `empty` front and back patches to keep the simulations strictly 2D.
+The baseline geometry is a planar dividing manifold with a $560\text{ mm}$ long header, an initial height of $H_0 = 60\text{ mm}$, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by $10\text{ mm}$ in the spanwise direction with `empty` front and back patches to keep the simulations strictly 2D. A toy case, but simple ebough to understand the basics. 
 
 The working fluid is a steady, incompressible laminar flow at $Re_H = 300$ ($\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}$, $\rho = 1\text{ kg/m}^3$), entering from the left at a uniform $0.5\text{ m/s}$ with uniform static gauge pressure ($p = 0$) at all six outlets and `noSlip` walls everywhere else.
 
@@ -126,7 +126,7 @@ I meshed this clean geometry with `snappyHexMesh` and `extrudeMesh`, stripped ou
 :::
 
 ::: {layout-ncol=1}
-![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.jpg){group="benchmark"}
+![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.png){group="benchmark"}
 :::
 
 ## Final remarks
