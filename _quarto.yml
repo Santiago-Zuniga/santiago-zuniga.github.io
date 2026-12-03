@@ -25,6 +25,9 @@ website:
         text: Formula One 2026 car
       - href: projects/cylinder/index.qmd
         text: Vortex-induced vibrations
+      - href: projects/adjoint/index.qmd
+        text: Adjoint optimization (WIP)
+
 
 
 format:
