@@ -122,11 +122,11 @@ I meshed this clean geometry with `snappyHexMesh` and `extrudeMesh`, stripped ou
 | **Crisp Vane Mesh ($t = 346$)** | **$5.7151 \times 10^{-5}$ ($-8.3\%$)** | **$1.524$** | **$5.01$ ($-7.6\%$)** | **$1.81$** |
 
 ::: {layout-ncol=1}
-![Figure 9: Branch-by-branch flow distribution and normalized total pressure loss versus flow spread across all four configurations.](figs/manifold_comparison_3.png){group="benchmark"}
+![Figure 9: Branch-by-branch flow distribution and normalized total pressure loss versus flow spread across all four configurations.](figs/manifold_comparison.png){group="benchmark"}
 :::
 
 ::: {layout-ncol=1}
-![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison_3.jpg){group="benchmark"}
+![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.jpg){group="benchmark"}
 :::
 
 ## Final remarks
