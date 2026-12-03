@@ -4,9 +4,9 @@ subtitle: "Teaching OpenFOAM to design internal turning vanes from scratch"
 date: "2026-12-03"
 ---
 
-If you work with thermal systems, fuel cells, or chemical reactors, you eventually run into the same classic fluid mechanics headache: dividing manifolds. On paper, splitting one main flow evenly across six identical outlets looks trivial. In practice, physics gets in the way. As fluid peels off into the first few branches, the remaining flow in the main header slows down, static pressure recovers along the pipe, and the downstream outlets end up hogging all the flow while the first branch is starved.
+Most CFD workflows are built around forward analysis: you propose a geometry, run a simulation, and check how it performs. When you want to flip that process around and let the governing equations dictate the design, conventional parametric sweeps or finite-difference sensitivity studies quickly become impractical as the number of design variables grows. I wanted to get hands-on experience with continuous adjoint optimization in OpenFOAM v2606 (`adjointOptimisationFoam`) to see how it eliminates that scaling bottleneck in practice, and to understand where different adjoint formulations shine or fall short.
 
-Usually, fixing this means guessing a tapered wall angle or sketching a few baffles in CAD and running a parametric sweep until things look decent. Instead of guessing, I wanted to let the physics tell me what the geometry should look like. Using OpenFOAM v2606's `adjointOptimisationFoam` solver, I set up a benchmark study on a 2D laminar six-branch manifold ($Re_H = 300$) to pit two inverse design methods against each other: morphing the outer wall versus letting topology optimization grow internal turning vanes from scratch.
+To keep the focus on the optimization mechanics rather than complex meshing, I set up an intuitive toy benchmark: a 2D laminar six-branch dividing manifold ($Re_H = 300$). Even in a simple rectangular header, static pressure recovery decelerates the main flow and starves the upstream branches while overloading the downstream ones. Using this test case, I pitted two adjoint-driven strategies against each other: morphing the outer bottom wall with volumetric B-splines versus letting Brinkman topology optimization nucleate internal turning vanes from scratch.
 
 ## How continuous adjoint optimization works
 
