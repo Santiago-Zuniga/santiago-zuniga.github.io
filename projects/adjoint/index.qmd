@@ -1,215 +1,118 @@
 ---
-title: "Continuous Adjoint Shape and Topology Optimization of a Planar Dividing Manifold"
-subtitle: "Benchmarking B-Spline Wall Morphing, Brinkman Topology Optimization, and Body-Fitted Vane Extraction in OpenFOAM v2606"
+title: "Adjoint shape and topology optimization of a dividing manifold"
+subtitle: "Teaching OpenFOAM to design internal turning vanes from scratch"
 date: "2026-12-03"
-categories: [OpenFOAM, Adjoint Optimization, Topology Optimization, CFD]
-image: figs/manifold_velocity_comparison.png
-toc: true
-toc-depth: 3
-number-sections: true
-format:
-  html:
-    code-fold: true
-    code-summary: "Show OpenFOAM dictionary"
-    fig-align: center
 ---
 
-::: {.callout-tip appearance="simple"}
-**Full Technical Report:** [Download the complete PDF report (derivations, solver setup, and convergence analysis)](optimization-1.pdf)
+If you work with thermal systems, fuel cells, or chemical reactors, you eventually run into the same classic fluid mechanics headache: dividing manifolds. On paper, splitting one main flow evenly across six identical outlets looks trivial. In practice, physics gets in the way. As fluid peels off into the first few branches, the remaining flow in the main header slows down, static pressure recovers along the pipe, and the downstream outlets end up hogging all the flow while the first branch is starved.
+
+Usually, fixing this means guessing a tapered wall angle or sketching a few baffles in CAD and running a parametric sweep until things look decent. Instead of guessing, I wanted to let the physics tell me what the geometry should look like. Using OpenFOAM v2606's `adjointOptimisationFoam` solver, I set up a benchmark study on a 2D laminar six-branch manifold ($Re_H = 300$) to pit two inverse design methods against each other: morphing the outer wall versus letting topology optimization grow internal turning vanes from scratch. 
+
+## Simulation details
+
+The baseline geometry is a planar dividing manifold with a $560\text{ mm}$ long header, an initial height of $H_0 = 60\text{ mm}$, six identical vertical outlet branches along the top wall, and a closed dead end at the right. I extruded the mesh by $10\text{ mm}$ in the spanwise direction with `empty` front and back patches to keep the simulations strictly 2D.
+
+The working fluid is a steady, incompressible laminar flow at $Re_H = 300$ ($\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}$, $\rho = 1\text{ kg/m}^3$), entering from the left at a uniform $0.5\text{ m/s}$ with uniform static gauge pressure ($p = 0$) at all six outlets and `noSlip` walls everywhere else.
+
+To compare every design on equal footing, I tracked two competing goals:
+
+- **Flow uniformity:** How close each outlet gets to the ideal $16.67\%$ ($1/6$) share of the total inlet flow rate, measured by the peak-to-peak spread (in percentage points) and RMSD across the six branches.
+- **Total pressure power dissipation ($J_{Pt}$):** The net flux of mechanical energy lost between the inlet and the outlets, normalized into a dimensionless loss coefficient $K_L$.
+
+Instead of perturbing parameters one by one with finite differences—which would require thousands of CFD runs—the continuous adjoint method solves a single companion linear PDE (`adjointSimple`) backward from the outlets. One primal solve plus one adjoint solve gives the exact sensitivity of both objectives with respect to every boundary control point or porous cell at once.
+
+## Results
+
+### Baseline maldistribution
+In the straight rectangular baseline header, the static pressure recovery effect is immediately obvious. `branch_1` receives only $13.13\%$ of the incoming flow, whereas `branch_5` and `branch_6` take $18.55\%$ and $18.30\%$, respectively—a peak-to-peak spread of $5.42\text{ pp}$ across supposedly identical outlets.
+
+### Approach 1: Outer-wall B-spline shape optimization
+First, I kept the interior unobstructed and allowed only the bottom wall (`headerBottomWall`) to deform over 20 optimization cycles. To keep the mesh smooth and avoid jagged faces, the wall was driven by a volumetric B-spline control box (`volumetricBSplines`) using `shapeFI` sensitivities and `steepestDescent` with quadratic Armijo line search.
+
+As shown in Figure 1, the optimizer rapidly eliminates $70.8\%$ of the flow partition error in the first five cycles and reaches a $92.3\%$ reduction in the objective by Cycle 20. Peak-to-peak flow spread drops from $5.42\text{ pp}$ down to $1.71\text{ pp}$ (a $68.4\%$ improvement).
+
+::: {layout-ncol=1}
+![Figure 1: Evolution of the flow maldistribution objective and total pressure loss over 20 B-spline shape optimization cycles.](figs/manifold_convergence.png){group="shape"}
 :::
 
-## Overview
+However, looking at the deformed wall profile (Figure 2) and the resulting velocity field (Figure 3) reveals the catch. Because outer-wall morphing cannot place anything inside the channel, the only way it can force fluid into the early branches is by pinching the header. The bottom wall rises into a crest around $x = 215\text{ mm}$ ($\Delta y = +15.8\text{ mm}$), throttling the channel by $26\%$, and then dips into a trough downstream. That rapid expansion causes the flow to separate along the lower wall, creating a recirculation pocket that penalizes total pressure dissipation $J_{Pt}$ by $+14.8\%$ ($K_L$ jumps from $1.663$ to $1.908$).
 
-In multi-branch dividing manifolds, axial flow deceleration along the main header converts kinetic energy into static pressure recovery. Left uncompensated, this streamwise pressure rise starves the upstream outlets while overloading the downstream branches.
+::: {layout-ncol=1}
+![Figure 2: Branch flow fraction trajectories and deformed bottom wall elevation from Cycle 1 to Cycle 20.](figs/manifold_wall_and_branches.png){group="shape"}
+:::
 
-Using `adjointOptimisationFoam` in **OpenFOAM v2606**, this study evaluates two gradient-based inverse design strategies on a two-dimensional laminar six-branch manifold ($Re_H = 300$) and validates the resulting geometry on a pure-fluid body-fitted grid:
+::: {layout-ncol=1}
+![Figure 3: Converged velocity magnitude contour at Shape Optimization Cycle 20, showing core jet acceleration over the crest and flow separation in the downstream trough.](figs/manifold_velocity_contour.png){group="shape"}
+:::
 
-1. **Baseline Header (`manifold_adjoint`, $t = 1$):** Unobstructed straight rectangular header ($L = 560\text{ mm}$, $H_0 = 60\text{ mm}$) with six uniform top outlets.
-2. **Outer-Wall B-Spline Shape Optimization (`manifold_adjoint`, $t = 20$):** Volumetric B-spline deformation of the bottom wall (`headerBottomWall`) over $20$ cycles using `shapeFI` sensitivities and `steepestDescent` with quadratic Armijo backtracking.
-3. **Brinkman-Penalized Topology Optimization (`manifold_top0` $\to$ `manifold_top0_sharp`, $t = 110$):** Cell-wise porosity optimization ($\beta \in [0, 1]$) with RAMP penalization, a $12\%$ solid volume cap solved via the Method of Moving Asymptotes (MMA), and two-stage continuation sharpening.
-4. **Crisp Body-Fitted Vane Validation (`manifold_crisp`, $t = 335$):** Extraction of the $\beta = 0.5$ iso-contour into a watertight STL surface, cut-cell meshing with `snappyHexMesh` and `extrudeMesh`, and steady-state validation in `simpleFoam` with zero artificial Darcy resistance ($\alpha = 0$) and strict `noSlip` walls.
+### Approach 2: Brinkman topology optimization (`topO`)
+To break that pressure-drop versus uniformity trade-off, I switched to topology optimization (`topOSource` in `system/fvOptions`). Instead of moving boundaries, the solver assigns every interior cell a porosity indicator $\beta \in [0, 1]$ (where $\beta = 0$ is pure fluid and $\beta = 1$ is solid) and adds a Darcy-Brinkman momentum sink $\alpha(\beta)\mathbf{U}$ interpolated via a RAMP model. A thin buffer (`fixedFluidZone`) keeps solid material from blocking the walls or branch throats, while the Method of Moving Asymptotes (MMA) caps the total solid fraction at $12\%$.
 
-### Key Findings
+I ran this in two stages over 110 cycles: 80 cycles with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (`manifold_top0_sharp`) to push grey intermediate cells toward a crisp $0\text{--}1$ solid-fluid boundary.
 
-* **Outer-wall morphing trades pressure loss for uniformity:** Pinching the bottom header wall reduces peak-to-peak branch flow spread by **$68.4\%$** (from $5.42\text{ pp}$ to $1.71\text{ pp}$), but triggers downstream boundary-layer separation that increases total pressure power dissipation $J_{Pt}$ by **$+14.8\%$** ($K_L = 1.908$ vs. $1.663$).
-* **Internal turning vanes improve both metrics simultaneously:** Topology optimization discovers four curved upper splitter lips at the branch entrances and a tapered lower-right turning ramp. Validated as true impermeable `noSlip` walls (`manifold_crisp`), the vanes cut total pressure dissipation by **$-4.7\%$** below the baseline ($K_L = 1.584$) while reducing outlet flow spread by **$57.4\%$** ($2.31\text{ pp}$, $\text{RMSD} = 0.72\%$).
+::: {layout-ncol=1}
+![Figure 4: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 12% solid volume constraint.](figs/topO_convergence.png){group="topo"}
+:::
 
----
+Watching the porosity field evolve (Figure 5) is easily the coolest part of this workflow. After an initial transient while MMA enforces the $12\%$ volume cap, the diffuse grey resistance coalesces into four curved upper splitter lips right after `branch_1` through `branch_4`, plus a tapered turning ramp in the bottom-right corner beneath `branch_5` and `branch_6`. By Cycle 110, flow spread drops to just $1.26\text{ pp}$ while total pressure loss actually drops $3.8\%$ *below* the unobstructed baseline.
 
-## Benchmark Problem and Formulation
+::: {layout-ncol=1}
+![Figure 5: Morphological nucleation of the internal turning vanes and $\beta = 0.5$ iso-contours (red) during Stage 1 topology optimization.](figs/topO_vane_evolution.png){group="topo"}
+:::
 
-### Geometry and Operating Conditions
+::: {layout-ncol=1}
+![Figure 6: Converged Stage 1 topology optimization flow field and porosity layout inside the active design core.](figs/topO_final_flow_and_vanes.png){group="topo"}
+:::
 
-The domain consists of an axial header of length $L = 560\text{ mm}$ ($0.56\text{ m}$) and initial height $H_0 = 60\text{ mm}$ ($0.06\text{ m}$), six identical vertical outlet branches (`branch_1` through `branch_6`) along the upper wall, and a closed dead end at $x = 560\text{ mm}$. The mesh is extruded by $\Delta z = 0.01\text{ m}$ with `empty` front and back patches.
+### Body-fitted crisp vane validation
+Even after Stage 2 sharpening, a Brinkman porosity field still has thin grey transition layers where minor seepage and artificial Darcy drag occur. To make sure those turning vanes hold up in real life, I extracted the $\beta = 0.5$ iso-contour at Cycle 110 into a closed STL surface (`vanes.stl`), generated a body-fitted cut-cell mesh with `snappyHexMesh` and `extrudeMesh`, stripped out all porous source terms, and ran a pure-fluid validation in `simpleFoam` with strict `noSlip` walls on the vanes.
 
-* **Fluid properties:** Incompressible Newtonian fluid with kinematic viscosity $\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}$ and unit density ($\rho = 1\text{ kg/m}^3$).
-* **Boundary conditions:** Uniform laminar inflow $U_{\text{in}} = 0.5\text{ m/s}$ on `inlet` ($Q_{\text{in}} = 3.0 \times 10^{-4}\text{ m}^3/\text{s}$, $Re_H = U_{\text{in}} H_0 / \nu = 300$), `noSlip` walls, and uniform static gauge pressure $p = 0$ on all six outlets.
+::: {layout-ncol=1}
+![Figure 7: ParaView rendering of the velocity magnitude field inside the body-fitted crisp vane mesh (`simpleFoam`, zero artificial porosity).](figs/crisp_vanes_paraview.png){group="crisp"}
+:::
 
-### Continuous Adjoint System
+Replacing porous cells with true impermeable walls eliminates residual Darcy dissipation altogether, dropping total pressure loss even further to $-4.7\%$ below the straight rectangular baseline ($K_L = 1.584$). Thicker viscous boundary layers on the hard `noSlip` surfaces shift the branch split slightly (`branch_2` rises to $17.48\%$, `branch_6` dips to $15.17\%$), leaving a peak-to-peak spread of $2.31\text{ pp}$ ($-57.4\%$ vs. baseline)—even with the raw `fixedFluidZone` wall gaps left untouched from the STL extraction.
 
-For steady incompressible flow with a Brinkman-penalized momentum sink $\alpha(\beta)\mathbf{U}$, the primal state $(\mathbf{U}, p)$ satisfies:
+### Cross-design comparison
 
-$$
-\nabla \cdot \mathbf{U} = 0, \qquad
-(\mathbf{U} \cdot \nabla)\mathbf{U} + \nabla p - \nu \nabla^2 \mathbf{U} + \alpha(\beta)\mathbf{U} = \mathbf{0}
-$$
+| Design Configuration | $J_{Pt}$ [$\text{m}^5/\text{s}^3$] | $K_L$ [$-$] | Spread [pp] | RMSD [\%] |
+| :--- | :---: | :---: | :---: | :---: |
+| Baseline ($t = 1$) | $6.2347 \times 10^{-5}$ | $1.663$ | $5.42$ | $1.93$ |
+| B-Spline Shape Opt. ($t = 20$) | $7.1545 \times 10^{-5}$ ($+14.8\%$) | $1.908$ | $1.71$ ($-68.4\%$) | $0.55$ |
+| Porous TopO ($t = 110$) | $5.9987 \times 10^{-5}$ ($-3.8\%$) | $1.600$ | $1.26$ ($-76.7\%$) | $0.44$ |
+| **Crisp Vane Mesh ($t = 335$)** | **$5.9388 \times 10^{-5}$ ($-4.7\%$)** | **$1.584$** | **$2.31$ ($-57.4\%$)** | **$0.72$** |
 
-Introducing the adjoint velocity $\mathbf{U}_a$ and adjoint pressure $p_a$ as continuous Lagrange multipliers in an augmented Lagrangian functional yields the linear continuous adjoint PDEs solved backward from the outlets by `adjointSimple`:
+::: {layout-ncol=1}
+![Figure 8: Branch-by-branch flow distribution and normalized total pressure loss versus flow spread across all four configurations.](figs/manifold_comparison.png){group="benchmark"}
+:::
 
-$$
-\nabla \cdot \mathbf{U}_a = 0, \qquad
--(\mathbf{U} \cdot \nabla)\mathbf{U}_a + (\nabla \mathbf{U})^T \cdot \mathbf{U}_a + \nabla p_a - \nu \nabla^2 \mathbf{U}_a + \alpha(\beta)\mathbf{U}_a = \mathbf{0}
-$$
+::: {layout-ncol=1}
+![Figure 9: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.png){group="benchmark"}
+:::
 
-Each optimization cycle requires only **one primal solve** and **one linear adjoint solve**, making gradient evaluation independent of the number of design variables (whether B-spline control points or thousands of porous cells).
+## Final remarks
 
-### Unified Evaluation Metrics
+Comparing all four flow fields side by side in Figure 9 makes the takeaway crystal clear. Outer-wall shape optimization does what it can with the topology it is given, throttling the channel to equalize the outlets at the cost of flow separation and higher pumping power. Topology optimization, on the other hand, discovers subtle aerodynamic features—peeling exact streamtubes off the main flow with splitter lips and eliminating the dead-end corner eddy with a turning ramp—that cut pressure drop and flow maldistribution at the same time.
 
-All four configurations are evaluated directly from their converged `polyMesh` geometry and boundary fluxes using:
+If I revisit this setup, the obvious next step is cleaning up the raw $\beta = 0.5$ STL contour in CAD to remove the thin `fixedFluidZone` wall-buffer channels and the tiny floating island between `branch_2` and `branch_3`, then testing how the vanes perform across a wider Reynolds number sweep and in turbulent regimes.
 
-1. **Total Pressure Power Dissipation ($J_{Pt}$):** Net flux of kinematic total pressure $p_t = p + \frac{1}{2}|\mathbf{U}|^2$ lost between `inlet` and the six outlets:
-   $$
-   J_{Pt} = Q_{\text{in}} \bar{p}_{t,\text{in}} - \sum_{i=1}^{6} Q_i \bar{p}_{t,i} \quad [\text{m}^5/\text{s}^3], \qquad
-   K_L = \frac{J_{Pt} / Q_{\text{in}}}{\frac{1}{2} U_{\text{in}}^2} \quad [-]
-   $$
-2. **Branch Flow Share ($\phi_i$), Spread, and RMSD:** Referenced to ideal equipartition $\phi_{\text{ideal}} = 100/6 \approx 16.67\%$:
-   $$
-   \phi_i = 100\frac{Q_i}{Q_{\text{in}}} \quad [\%], \qquad
-   \text{Spread} = \max_{1 \le i \le 6}\phi_i - \min_{1 \le i \le 6}\phi_i \quad [\text{pp}], \qquad
-   \text{RMSD} = \sqrt{\frac{1}{6}\sum_{i=1}^{6}\left(\phi_i - \frac{100}{6}\right)^2} \quad [\%]
-   $$
+::: {.column-screen style="text-align: center; padding: 40px 20px; background-color: #eee8d5; border-top: 1px solid #d3af37; margin-top: 80px;"}
+### Behind the Simulation
 
----
+Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (`adjointOptimisationFoam`) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on a classic internal flow problem, taking the result all the way from a porous density field to a validated body-fitted mesh.
 
-## Outer-Wall B-Spline Shape Optimization
+::: {.footer-list-container}
+The workflow involved a complete adjoint-to-CAD validation pipeline:
 
-In `manifold_adjoint`, only `headerBottomWall` is allowed to deform inside a volumetric B-spline control lattice whose inlet and dead-end planes remain fixed. The composite objective combines normalized `flowRatePartition` (weight $1.0$) and `PtLosses` (weight $1.0$).
+- **Adjoint Setup:** Configuring coupled primal (`simple`) and linear adjoint (`adjointSimple`) solvers in **OpenFOAM v2606** with `flowRatePartition` and `PtLosses` boundary objectives.
+- **Shape Morphing:** Parameterizing the bottom header wall with `volumetricBSplines` and driving deformation via `shapeFI` sensitivities and quadratic Armijo backtracking.
+- **Topology Optimization:** Implementing RAMP-penalized Brinkman resistance (`topOSource`) with a `fixedFluidZone` buffer and a $12\%$ solid volume constraint solved via MMA across two continuation stages.
+- **Body-Fitted Validation:** Extracting the $\beta = 0.5$ iso-surface into a watertight STL, generating a 2D cut-cell grid with `snappyHexMesh` and `extrudeMesh`, and verifying performance in `simpleFoam` with zero artificial porosity.
+- **Post-Processing:** Quantifying flux-weighted total pressure dissipation and rendering flow structures in **ParaView** and **Python**.
+:::
 
-```cpp
-// Excerpt from system/optimisationDict (Shape Optimization)
-optimisation
-{
-    designVariables
-    {
-        type            shape;
-        shapeType       volumetricBSplines;
-        sensitivityType shapeFI;
-        patches         (headerBottomWall);
-        maxInitChange   1.5e-4;
-    }
+Think this is cool? I am always looking for interesting fluid dynamics problems to solve. Let's connect!
 
-    updateMethod
-    {
-        method          steepestDescent;
-        lineSearch
-        {
-            type            ArmijoConditions;
-            stepUpdateType  quadratic;
-            minRatio        0.05;
-        }
-    }
-}
-```
+{{< iconify tabler brand-linkedin >}} [LinkedIn](https://www.linkedin.com/in/zunigasantiago/) | {{< iconify tabler mail >}} [Email Me](mailto:santiago.zuniga@ib.edu.ar)
 
-### Convergence and Separation Penalty
-
-During Cycles $1$ to $5$, `flowRatePartition` drops by $70.8\%$ (from $10.00$ to $2.92$) while `PtLosses` peaks at $7.455 \times 10^{-5}\text{ m}^5/\text{s}^3$ ($+19.6\%$). Between Cycles $5$ and $20$, quadratic backtracking refines the partition objective to $0.77$ ($-92.3\%$) and relaxes `PtLosses` to $7.1545 \times 10^{-5}\text{ m}^5/\text{s}^3$ ($+14.8\%$ above baseline).
-
-![Evolution of the normalized flow maldistribution objective and total pressure loss regularization term over 20 B-spline shape optimization cycles.](figs/manifold_convergence.png){#fig-shape-conv width="95%"}
-
-Deforming an outer wall redistributes flow by throttling the channel cross-section:
-
-* **Upstream Crest ($x \approx 215\text{ mm}$):** The bottom wall rises by $\Delta y_{\max} = +15.8\text{ mm}$ (reducing local channel height by $26.3\%$ to $44.2\text{ mm}$), deflecting high-momentum fluid into `branch_1` ($16.61\%$) and `branch_2` ($16.47\%$).
-* **Downstream Trough ($x \approx 300\text{--}510\text{ mm}$):** Downstream of the crest, the wall dips to $\Delta y_{\min} = -6.4\text{ mm}$ at $x \approx 365\text{ mm}$. The rapid expansion triggers boundary-layer separation and a recirculation bubble along the bottom wall, dissipating mechanical energy.
-
-![Branch flow fraction convergence trajectories, baseline vs. Cycle 20 distribution, absolute bottom wall elevation, and cumulative vertical displacement.](figs/manifold_wall_and_branches.png){#fig-shape-wall width="95%"}
-
-![Converged velocity magnitude field at Shape Optimization Cycle 20 showing jet acceleration over the upstream crest and the recirculation pocket in the downstream trough.](figs/manifold_velocity_contour.png){#fig-shape-vel width="95%"}
-
----
-
-## Brinkman-Penalized Topology Optimization
-
-To allow internal flow-guiding structures to nucleate freely on the fixed rectangular mesh, cell-wise Brinkman resistance is introduced via `topOSource` in `system/fvOptions` using Rational Approximation of Material Properties (RAMP) interpolation:
-
-$$
-\alpha(\beta) = \alpha_{\max} \frac{\beta}{1 + q_{\text{RAMP}}(1 - \beta)}
-$$
-
-A frozen wall buffer (`fixedFluidZone`, $\beta = 0$) protects the inlet, outer walls, and branch throats, while a `topOVolume` constraint caps the solid material fraction at $f_{\max} = 12\%$ via MMA.
-
-```cpp
-// system/fvOptions: Brinkman Darcy momentum sink
-topOSource
-{
-    type            topOSource;
-    active          true;
-
-    topOSourceCoeffs
-    {
-        selectionMode   all;
-        fieldNames      (U);
-        betaName        beta;
-        fixedFluidZone  fixedFluidZone;
-
-        interpolation
-        {
-            type        RAMP;
-            alphaMax    1.0e5;
-            q           5.0; // Increased during Stage 2 sharpening
-        }
-    }
-}
-```
-
-### Two-Stage Continuation and Vane Nucleation
-
-1. **Stage 1 (`manifold_top0`, Cycles $1\text{--}80$):** Moderate RAMP penalization ($q = 5.0$) allows gradients to propagate smoothly across the header. Once MMA satisfies the $12\%$ solid volume constraint around Cycle $17$, diffuse grey porosity coalesces into four curved upper splitter lips downstream of `branch_1` through `branch_4` and a tapered turning ramp beneath `branch_5` and `branch_6`.
-2. **Stage 2 (`manifold_top0_sharp`, Cycles $81\text{--}110$):** Increasing $q_{\text{RAMP}}$ sharpens the $\beta = 0.5$ solid-fluid interface, driving peak-to-peak branch spread down to **$1.26\text{ pp}$** ($\text{RMSD} = 0.44\%$) while cutting total pressure loss by **$-3.8\%$** relative to the baseline.
-
-![Topology optimization convergence history across 80 Stage 1 cycles: normalized total pressure loss, logarithmic mass-partition objective error, and solid volume constraint residual.](figs/topO_convergence.png){#fig-topo-conv width="95%"}
-
-![Evolution of the porosity indicator field and the beta = 0.5 iso-contours during Stage 1 topology optimization.](figs/topO_vane_evolution.png){#fig-topo-evol width="95%"}
-
-![Converged Stage 1 topology optimization solution at Cycle 80 showing velocity streamlines overlaid with the beta = 0.5 vane boundaries and the active design core.](figs/topO_final_flow_and_vanes.png){#fig-topo-final width="95%"}
-
----
-
-## Body-Fitted Crisp Vane Extraction and CFD Validation
-
-Even with Stage 2 RAMP sharpening, porous Brinkman fields retain thin grey transition layers ($\beta \in (0, 1)$) that permit minor seepage and introduce artificial Darcy dissipation. To validate the discovered turning vanes as true impermeable solid walls ($\alpha = 0$), the $\beta = 0.5$ iso-contour at Cycle $110$ was converted into a pure-fluid mesh (`manifold_crisp`):
-
-1. **Iso-Contour Export:** Extracted the $\beta = 0.5$ level set from `manifold_top0_sharp` (Cycle $110$) and closed the spanwise caps into `constant/triSurface/vanes.stl`.
-2. **Cut-Cell Meshing:** Extracted feature edges via `surfaceFeatureExtract` and snapped body-fitted hex cells around `vanes.stl` using `snappyHexMesh -overwrite`.
-3. **2D Collapse and Pure-Fluid Solve:** Collapsed the grid to a single spanwise layer ($\Delta z = 0.01\text{ m}$) via `extrudeMesh` and solved steady-state incompressible flow in `simpleFoam` ($t = 335$) with `noSlip` boundary conditions on patch `vanes`.
-
-![ParaView velocity magnitude field inside manifold_crisp (t = 335, simpleFoam, zero artificial porosity) showing the body-fitted upper splitter lips and lower-right turning ramp.](figs/crisp_vanes_paraview.png){#fig-crisp width="100%"}
-
-Replacing finite-$\alpha$ porous cells with impermeable `noSlip` boundaries eliminates residual volumetric Darcy drag along the vane surfaces, lowering $J_{Pt}$ further to $5.9388 \times 10^{-5}\text{ m}^5/\text{s}^3$ ($K_L = 1.584$, **$-4.7\%$** below the unobstructed baseline). Thicker viscous displacement boundary layers along the hard walls shift branch sharing slightly (`branch_2` at $17.48\%$, `branch_6` at $15.17\%$), keeping total spread at **$2.31\text{ pp}$** ($-57.4\%$ vs. baseline) even with uncleaned `fixedFluidZone` wall-buffer channels inherited from raw iso-contour extraction.
-
----
-
-## Cross-Design Benchmark
-
-### Global Performance Metrics ($Re_H = 300$)
-
-| Design Configuration | $J_{Pt}$ [$\text{m}^5/\text{s}^3$] | $\Delta p_t$ [$\text{m}^2/\text{s}^2$] | $K_L$ [$-$] | Spread [pp] | RMSD [\%] |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Baseline (`manifold_adjoint`, $t = 1$) | $6.2347 \times 10^{-5}$ | $0.20782$ | $1.663$ | $5.42$ | $1.93$ |
-| B-Spline Shape Opt. (`manifold_adjoint`, $t = 20$) | $7.1545 \times 10^{-5}$ ($+14.8\%$) | $0.23848$ | $1.908$ | $1.71$ ($-68.4\%$) | $0.55$ |
-| Porous TopO (`manifold_top0_sharp`, $t = 110$) | $5.9987 \times 10^{-5}$ ($-3.8\%$) | $0.19996$ | $1.600$ | $1.26$ ($-76.7\%$) | $0.44$ |
-| **Crisp Vane Mesh (`manifold_crisp`, $t = 335$)** | **$5.9388 \times 10^{-5}$ ($-4.7\%$)** | **$0.19796$** | **$1.584$** | **$2.31$ ($-57.4\%$)** | **$0.72$** |
-
-### Per-Branch Volumetric Flow Share ($\phi_i = 100\,Q_i / Q_{\text{in}}$ [\%])
-
-| Design Configuration | Branch 1 | Branch 2 | Branch 3 | Branch 4 | Branch 5 | Branch 6 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Ideal Uniform Target | $16.67$ | $16.67$ | $16.67$ | $16.67$ | $16.67$ | $16.67$ |
-| Baseline ($t = 1$) | $13.13$ | $15.26$ | $16.84$ | $17.91$ | $18.55$ | $18.30$ |
-| B-Spline Shape Opt. ($t = 20$) | $16.61$ | $16.47$ | $15.82$ | $16.40$ | $17.17$ | $17.53$ |
-| Porous TopO ($t = 110$) | $16.64$ | $16.97$ | $16.88$ | $16.90$ | $16.90$ | $15.71$ |
-| **Crisp Vane Mesh ($t = 335$)** | **$16.79$** | **$17.48$** | **$17.05$** | **$16.79$** | **$16.72$** | **$15.17$** |
-
-![Branch-by-branch outlet flow distribution and normalized total pressure loss vs. flow spread across all four configurations.](figs/manifold_comparison.png){#fig-bench-bars width="100%"}
-
-![Side-by-side comparison of velocity magnitude contours and streamlines across all four designs at Re_H = 300.](figs/manifold_velocity_comparison.png){#fig-bench-contours width="100%"}
+:::
