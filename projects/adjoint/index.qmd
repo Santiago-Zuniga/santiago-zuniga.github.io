@@ -80,6 +80,12 @@ To break that pressure-drop versus uniformity trade-off, I switched to topology 
 
 I ran this in two stages over 110 cycles: 80 cycles with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (`manifold_top0_sharp`) to push grey intermediate cells toward a crisp $0\text{--}1$ solid-fluid boundary.
 
+Figure 5 tracks how the optimizer balances all three metrics across the 80 Stage 1 cycles:
+
+- **Normalized pressure loss (top):** Total pressure dissipation divided by the unobstructed baseline (`1.0`). After a brief spike at Cycle 4 while diffuse grey resistance throttles the downstream branches, pressure loss drops below the empty-header baseline around Cycle 18 and settles near $0.94\times$ baseline.
+- **Flow partition error (middle):** The branch flow-rate maldistribution objective (log scale), which drops by nearly two orders of magnitude toward the $5.0 \times 10^{-5}$ target as the flow split equalizes.
+- **Solid volume budget (bottom):** The `topOVolume` constraint residual $g_{\text{vol}}$ (left axis, feasible when $g_{\text{vol}} \le 0$) alongside the mean solid fraction in the active core (right axis). By Cycle 17, MMA locks the design onto the $12\%$ solid cap ($g_{\text{vol}} \approx 0$, mean solid $\approx 11.2\%$).
+
 ::: {layout-ncol=1}
 ![Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 12% solid volume constraint.](figs/topO_convergence.png){group="topo"}
 :::
@@ -94,14 +100,17 @@ Watching the porosity field evolve (Figure 6) is easily the coolest part of this
 ![Figure 7: Converged Stage 1 topology optimization flow field and porosity layout inside the active design core.](figs/topO_final_flow_and_vanes.png){group="topo"}
 :::
 
-### Body-fitted crisp vane validation
-Even after Stage 2 sharpening, a Brinkman porosity field still has thin grey transition layers where minor seepage and artificial Darcy drag occur. To make sure those turning vanes hold up in real life, I extracted the $\beta = 0.5$ iso-contour at Cycle 110 into a closed STL surface (`vanes.stl`), generated a body-fitted cut-cell mesh with `snappyHexMesh` and `extrudeMesh`, stripped out all porous source terms, and ran a pure-fluid validation in `simpleFoam` with strict `noSlip` walls on the vanes.
+### CAD-clean crisp vane validation
+Even after Stage 2 sharpening, a raw $\beta = 0.5$ threshold extraction leaves thin stagnant wall-buffer channels (inherited from `fixedFluidZone`), a small floating micro-island between `branch_2` and `branch_3`, and a dead-end corner cavity. To turn the topology-optimized layout into a manufacturable, pure-fluid geometry (`vanes_ideal.stl`), I reconstructed the $\beta = 0.5$ contours into two clean CAD features:
+
+1. **Four flush upper splitter vanes (between Branches 1-2, 2-3, 3-4, and 4-5):** Each vane starts at the downstream corner of branch $i$ with a smooth, rounded bullnose projecting into the header, then tapers smoothly upward to dock flush with the top header wall ($y = 0.06\text{ m}$) right at the upstream corner of branch $i+1$. This eliminates the four stagnant roof pockets and absorbs the floating micro-island between Branches 2 and 3.
+2. **One continuous lower-right turning ramp and end-wall block:** Starting tangentially from the bottom wall ($y = 0.00\text{ m}$) beneath Branch 4, the ramp rises smoothly beneath Branch 5 and Branch 6 before sweeping upward in a $90^\circ$ turning fillet to meet the downstream corner of Branch 6 at $y = 0.06\text{ m}$, filling the entire dead-end header cap.
 
 ::: {layout-ncol=1}
-![Figure 8: ParaView rendering of the velocity magnitude field inside the body-fitted crisp vane mesh (`simpleFoam`, zero artificial porosity).](figs/crisp_vanes_paraview.png){group="crisp"}
+![Figure 8: CAD-clean parametric vane geometry (`vanes_ideal.stl`) reconstructed from the $\beta = 0.5$ topology optimization layout.](figs/vanes_ideal_preview.png){group="crisp"}
 :::
 
-Replacing porous cells with true impermeable walls eliminates residual Darcy dissipation altogether, dropping total pressure loss even further to $-4.7\%$ below the straight rectangular baseline ($K_L = 1.584$). Thicker viscous boundary layers on the hard `noSlip` surfaces shift the branch split slightly (`branch_2` rises to $17.48\%$, `branch_6` dips to $15.17\%$), leaving a peak-to-peak spread of $2.31\text{ pp}$ ($-57.4\%$ vs. baseline), even with the raw `fixedFluidZone` wall gaps left untouched from the STL extraction.
+I meshed this clean geometry with `snappyHexMesh` and `extrudeMesh`, stripped out all porous source terms, and ran a pure-fluid validation in `simpleFoam` (`manifold_ideal`, $t = 346$) with strict `noSlip` walls. Eliminating both artificial Darcy drag and the stagnant roof and dead-end pockets drops total pressure dissipation to **$5.7151 \times 10^{-5}\text{ m}^5/\text{s}^3$** ($K_L = 1.524$, a **$-8.3\%$** reduction relative to the straight baseline, beating even the porous `topO` design). Because the flush roof vanes sit shallower than the porous splitter lips while the lower-right ramp lifts fluid into the middle branches, `branch_2` ($16.7\%$) and `branch_5` ($16.8\%$) hit the $16.67\%$ target and `branch_6` drops from $18.3\%$ to $15.1\%$, while `branch_3` ($18.7\%$) and `branch_4` ($18.8\%$) take slightly more flow (`branch_1` sits at $13.8\%$), yielding a peak-to-peak spread of **$5.01\text{ pp}$** ($\text{RMSD} = 1.81\%$, $-7.6\%$ vs. baseline).
 
 ### Cross-design comparison
 
@@ -110,21 +119,21 @@ Replacing porous cells with true impermeable walls eliminates residual Darcy dis
 | Baseline ($t = 1$) | $6.2347 \times 10^{-5}$ | $1.663$ | $5.42$ | $1.93$ |
 | B-Spline Shape Opt. ($t = 20$) | $7.1545 \times 10^{-5}$ ($+14.8\%$) | $1.908$ | $1.71$ ($-68.4\%$) | $0.55$ |
 | Porous TopO ($t = 110$) | $5.9987 \times 10^{-5}$ ($-3.8\%$) | $1.600$ | $1.26$ ($-76.7\%$) | $0.44$ |
-| **Crisp Vane Mesh ($t = 335$)** | **$5.9388 \times 10^{-5}$ ($-4.7\%$)** | **$1.584$** | **$2.31$ ($-57.4\%$)** | **$0.72$** |
+| **Crisp Vane Mesh ($t = 346$)** | **$5.7151 \times 10^{-5}$ ($-8.3\%$)** | **$1.524$** | **$5.01$ ($-7.6\%$)** | **$1.81$** |
 
 ::: {layout-ncol=1}
-![Figure 9: Branch-by-branch flow distribution and normalized total pressure loss versus flow spread across all four configurations.](figs/manifold_comparison.png){group="benchmark"}
+![Figure 9: Branch-by-branch flow distribution and normalized total pressure loss versus flow spread across all four configurations.](figs/manifold_comparison_3.png){group="benchmark"}
 :::
 
 ::: {layout-ncol=1}
-![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.png){group="benchmark"}
+![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison_3.jpg){group="benchmark"}
 :::
 
 ## Final remarks
 
-Comparing all four flow fields side by side in Figure 10 makes the takeaway crystal clear. Outer-wall shape optimization does what it can with the topology it is given, throttling the channel to equalize the outlets at the cost of flow separation and higher pumping power. Topology optimization, on the other hand, discovers subtle aerodynamic features (peeling exact streamtubes off the main flow with splitter lips and eliminating the dead-end corner eddy with a turning ramp) that cut pressure drop and flow maldistribution at the same time.
+Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a $+14.8\%$ pumping-power penalty due to downstream flow separation. Topology optimization discovers internal turning features (upper splitter lips and a lower-right ramp) that cut both pressure loss and maldistribution simultaneously, and reconstructing those contours into a clean CAD geometry (`vanes_ideal.stl`) pushes total pressure savings even further to $-8.3\%$.
 
-If I revisit this setup, the obvious next step is cleaning up the raw $\beta = 0.5$ STL contour in CAD to remove the thin `fixedFluidZone` wall-buffer channels and the tiny floating island between `branch_2` and `branch_3`, then testing how the vanes perform across a wider Reynolds number sweep and in turbulent regimes.
+If I revisit this setup, the natural next step is taking this clean CAD-grade vane geometry and running a fast boundary-based B-spline shape optimization pass on the vane bullnoses and ramp profile to lock in sub-$1.5\text{ pp}$ branch uniformity without porous artifacts.
 
 ::: {.column-screen style="text-align: center; padding: 40px 20px; background-color: #eee8d5; border-top: 1px solid #d3af37; margin-top: 80px;"}
 ### Behind the Simulation
