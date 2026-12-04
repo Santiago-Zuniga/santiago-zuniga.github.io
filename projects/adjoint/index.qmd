@@ -93,7 +93,7 @@ Figure 5 tracks how the optimizer balances all three metrics across the 80 Stage
 Watching the porosity field evolve (Figure 6) is easily the coolest part of this workflow. After an initial diffuse resistance transient while MMA enforces the $25\%$ volume cap, the grey porosity coalesces by Cycle 20 into four curved upper splitter lips right after `branch_1` through `branch_4`, plus a continuous tapered turning ramp along the lower-right floor that fills the dead-end header cap. At the end of Stage 1 ($t = 80$, Figure 7 and Figure 8), peak-to-peak flow spread drops to $1.29\text{ pp}$ ($\text{RMSD} = 0.45\%$) while total pressure loss dips slightly below the unobstructed baseline ($J_{Pt} = 6.2061 \times 10^{-5}\text{ m}^5/\text{s}^3$, $-0.5\%$).
 
 ::: {layout-ncol=1}
-![Figure 6: Morphological nucleation of the internal turning vanes and $\beta = 0.5$ iso-contours (red) during Stage 1 topology optimization.](figs/topO_vane_evolution.jpg){group="topo"}
+![Figure 6: Morphological nucleation of the internal turning vanes and $\beta = 0.5$ iso-contours (red) during Stage 1 topology optimization.](figs/topO_vane_evolution.png){group="topo"}
 :::
 
 
