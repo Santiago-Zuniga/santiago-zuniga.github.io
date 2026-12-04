@@ -174,6 +174,7 @@ window.Quarto = {
   <li><a href="#approach-2-brinkman-topology-optimization-topo" id="toc-approach-2-brinkman-topology-optimization-topo" class="nav-link" data-scroll-target="#approach-2-brinkman-topology-optimization-topo">Approach 2: Brinkman topology optimization (<code>topO</code>)</a></li>
   <li><a href="#crisp-vane-sharpening-manifold_top0_v25.0_sharp" id="toc-crisp-vane-sharpening-manifold_top0_v25.0_sharp" class="nav-link" data-scroll-target="#crisp-vane-sharpening-manifold_top0_v25.0_sharp">Crisp vane sharpening (<code>manifold_top0_v25.0_sharp</code>)</a></li>
   <li><a href="#cross-design-comparison" id="toc-cross-design-comparison" class="nav-link" data-scroll-target="#cross-design-comparison">Cross-design comparison</a></li>
+  <li><a href="#solid-volume-fraction-sweep-5-to-80" id="toc-solid-volume-fraction-sweep-5-to-80" class="nav-link" data-scroll-target="#solid-volume-fraction-sweep-5-to-80">Solid volume fraction sweep (<span class="math inline">\(5\%\)</span> to <span class="math inline">\(80\%\)</span>)</a></li>
   </ul></li>
   <li><a href="#final-remarks" id="toc-final-remarks" class="nav-link" data-scroll-target="#final-remarks">Final remarks</a>
   <ul class="collapse">
@@ -343,7 +344,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
   <img id="sliderImageVanes" src="figs/evolution_figures/flow_and_vanes_t000.png" style="width:100%; max-width:900px; border-radius: 5px;">
   
   <div style="margin-top: 15px;">
-    <p><strong>Optimisation Cycle: <span id="cycleValueVanes">80</span> / 80</strong></p>
+    <p><strong>Optimisation Cycle: <span id="cycleValueVanes">0</span> / 80</strong></p>
     <input type="range" min="0" max="80" value="0" step="1" id="sliderVanes" style="width:90%;">
   </div>
 
@@ -358,12 +359,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
       for (let i = 0; i <= 80; i++) {
         const img = new Image();
         const frameName = i.toString().padStart(3, '0');
-        img.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
-      }
-
-      sliderVanes.addEventListener('input', function() {
-        const frameName = this.value.toString().padStart(3, '0');
-        imgDisplayVanes.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
+        img.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`; }  sliderVanes.addEventListener('input', function() { const frameName = this.value.toString().padStart(3, '0'); imgDisplayVanes.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
         if (cycleLabelVanes) cycleLabelVanes.textContent = this.value;
       });
     })();
@@ -473,21 +469,203 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 </div>
 </div>
 </section>
+<section id="solid-volume-fraction-sweep-5-to-80" class="level3">
+<h3 class="anchored" data-anchor-id="solid-volume-fraction-sweep-5-to-80">Solid volume fraction sweep (<span class="math inline">\(5\%\)</span> to <span class="math inline">\(80\%\)</span>)</h3>
+<p>In the <span class="math inline">\(25\%\)</span> case above, the solid volume cap was picked as a reasonable starting guess. To see how much material the manifold actually needs to balance the branches, and where geometric constriction starts hurting pumping power, I ran a 31-point parametric sweep varying the target solid volume fraction from <strong><span class="math inline">\(5.0\%\)</span> to <span class="math inline">\(80.0\%\)</span></strong> in <span class="math inline">\(2.5\%\)</span> steps. Every run used the exact same two-stage pipeline (80 smooth Stage 1 cycles at <span class="math inline">\(b = 2\)</span>, followed by 30 sharpening cycles at <span class="math inline">\(b = 10\)</span> to reach <span class="math inline">\(t = 110\)</span>).</p>
+<p>Figure 11 summarizes the trade-offs across all 31 designs:</p>
+<ul>
+<li><strong>Loss coefficient <span class="math inline">\(K_L\)</span> (top):</strong> Across the entire <strong><span class="math inline">\(5.0\%\)</span> to <span class="math inline">\(25.0\%\)</span></strong> window, the topology-optimized designs beat the unobstructed empty header (<span class="math inline">\(K_L = 1.663\)</span>). Pressure dissipation hits a global minimum between <strong><span class="math inline">\(7.5\%\)</span> and <span class="math inline">\(15.0\%\)</span> solid</strong>, bottoming out at <strong><span class="math inline">\(7.5\%\)</span></strong> (<span class="math inline">\(K_L = 1.496\)</span>, <span class="math inline">\(J_{Pt} = 5.6115 \times 10^{-5}\text{ m}^5/\text{s}^3\)</span>, a <strong><span class="math inline">\(-10.0\%\)</span></strong> reduction versus baseline) and staying virtually flat through <span class="math inline">\(15.0\%\)</span> (<span class="math inline">\(K_L = 1.498\)</span>). Above <span class="math inline">\(25.0\%\)</span>, narrowing the flow passages causes viscous wall friction to rise exponentially, climbing to <span class="math inline">\(K_L = 52.33\)</span> (<span class="math inline">\(31.5\times\)</span> baseline) at <span class="math inline">\(80.0\%\)</span> solid. Comparing Stage 1 (<span class="math inline">\(b = 2\)</span>) against Stage 2 (<span class="math inline">\(b = 10\)</span>) also highlights why interface sharpening matters at high solid fractions: crisp boundaries remove artificial porous slip along the walls, revealing the true viscous penalty in tightly constricted channels.</li>
+<li><strong>Branch maldistribution (middle):</strong> Regardless of how much solid material is allowed, MMA and the adjoint gradients lock flow uniformity into a remarkably narrow band. Peak-to-peak spread stays between <strong><span class="math inline">\(1.06\text{ pp}\)</span></strong> (at <span class="math inline">\(47.5\%\)</span>) and <strong><span class="math inline">\(1.38\text{ pp}\)</span></strong> (at <span class="math inline">\(22.5\%\)</span>), while <span class="math inline">\(\text{RMSD}\)</span> hovers at <strong><span class="math inline">\(0.38\%\text{--}0.42\%\)</span></strong> across the entire sweep.</li>
+<li><strong>Binarization and volume tracking (bottom):</strong> Stage 2 sharpening cuts the non-discreteness (grayness) metric <span class="math inline">\(M_{nd}\)</span> from <span class="math inline">\(9\%\text{--}21\%\)</span> down to <strong><span class="math inline">\(1.6\%\text{--}11.3\%\)</span></strong>. Interestingly, <span class="math inline">\(M_{nd}\)</span> peaks between <span class="math inline">\(10.0\%\)</span> and <span class="math inline">\(15.0\%\)</span> solid (<span class="math inline">\(5.9\%\text{--}11.3\%\)</span>) because the optimizer prefers keeping a semi-porous grey wedge in the lower-right corner rather than committing to a sharp wall, causing actual solid volume to slightly exceed the target cap. From <span class="math inline">\(22.5\%\)</span> onward, actual solid fraction tracks the target to two decimal places.</li>
+</ul>
+<div class="quarto-layout-panel" data-layout-ncol="1">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="figs/sweep_pareto_curves.jpg" class="lightbox" data-gallery="sweep" title="Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric."><img src="figs/sweep_pareto_curves.jpg" class="img-fluid figure-img" alt="Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric."></a></p>
+<figcaption>Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p>Inspecting the converged topologies across the sweep (Figure 12) shows how the optimizer allocates extra material as the budget increases. At <strong><span class="math inline">\(5.0\%\)</span></strong>, it places only four thin upper splitter lips and a minimal fillet at the sixth branch. Between <strong><span class="math inline">\(10.0\%\)</span> and <span class="math inline">\(20.0\%\)</span></strong>, it fills out the lower-right dead-end turning ramp without squeezing the main header. Once the budget exceeds <strong><span class="math inline">\(25.0\%\)</span></strong>, all optimal turning features are already in place, so the solver dumps surplus solid onto the upper splitters, raises the bottom ramp, and eventually coats the vertical branch walls themselves, turning the manifold into narrow serpentine channels.</p>
+<div class="quarto-layout-panel" data-layout-ncol="1">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="figs/sweep_topologies_grid.png" class="lightbox" data-gallery="sweep" title="Figure 12: Converged Stage 2 topologies and velocity fields across selected solid volume fractions from 5.0% to 80.0%."><img src="figs/sweep_topologies_grid.png" class="img-fluid figure-img" alt="Figure 12: Converged Stage 2 topologies and velocity fields across selected solid volume fractions from 5.0% to 80.0%."></a></p>
+<figcaption>Figure 12: Converged Stage 2 topologies and velocity fields across selected solid volume fractions from 5.0% to 80.0%.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p>Use the slider below to step through all 31 converged designs from <strong><span class="math inline">\(5.0\%\)</span> to <span class="math inline">\(80.0\%\)</span></strong> solid in <span class="math inline">\(2.5\%\)</span> increments and watch how the vanes thicken and constrict the flow:</p>
+<div id="sweep-explorer" style="text-align: center; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+  <img id="sliderImageSweep" src="figs/sweep_flow_figures/flow_and_vanes_v05.0.png" style="width:100%; max-width:900px; border-radius: 5px;">
+  
+  <div style="margin-top: 15px;">
+    <p><strong>Target Solid Volume Fraction: <span id="solidValueSweep">5.0</span>%</strong></p>
+    <input type="range" min="0" max="30" value="0" step="1" id="sliderSweep" style="width:90%;">
+  </div>
+
+  <script>
+    (function() {
+      const sliderSweep = document.getElementById('sliderSweep');
+      const imgDisplaySweep = document.getElementById('sliderImageSweep');
+      const solidLabelSweep = document.getElementById('solidValueSweep');
+
+      if (!sliderSweep || !imgDisplaySweep) return;
+
+      const solidValues = [];
+      for (let i = 0; i <= 30; i++) {
+        const val = (5.0 + i * 2.5).toFixed(1);
+        solidValues.push(val);
+        const img = new Image();
+        const padded = val.padStart(4, '0');
+        img.src = `figs/sweep_flow_figures/flow_and_vanes_v${padded}.png`; }  sliderSweep.addEventListener('input', function() { const val = solidValues[parseInt(this.value, 10)]; const padded = val.padStart(4, '0'); imgDisplaySweep.src = `figs/sweep_flow_figures/flow_and_vanes_v${padded}.png`;
+        if (solidLabelSweep) solidLabelSweep.textContent = val;
+      });
+    })();
+  </script>
+</div>
+<p>Figure 13 and the summary table below compare the branch-by-branch flow shares across key solid fractions. At low solid budgets (<span class="math inline">\(5.0\%\text{--}15.0\%\)</span>), <code>branch_1</code> sits slightly below ideal (<span class="math inline">\(15.9\%\text{--}16.1\%\)</span>) while <code>branch_2</code> and <code>branch_5</code> peak near <span class="math inline">\(17.0\%\text{--}17.4\%\)</span>. Once the solid fraction reaches <span class="math inline">\(25.0\%\)</span> and above, the branch distribution collapses onto a single invariant curve ranging smoothly from <span class="math inline">\(\approx 17.2\%\)</span> at <code>branch_1</code> to <span class="math inline">\(\approx 15.9\%\)</span> at <code>branch_6</code>, even as the pressure drop climbs by more than an order of magnitude.</p>
+<div class="quarto-layout-panel" data-layout-ncol="1">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="figs/sweep_branch_distributions.jpg" class="lightbox" data-gallery="sweep" title="Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split."><img src="figs/sweep_branch_distributions.jpg" class="img-fluid figure-img" alt="Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split."></a></p>
+<figcaption>Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Target Solid [%]</th>
+<th style="text-align: center;">Actual Solid [%]</th>
+<th style="text-align: center;">Grayness <span class="math inline">\(M_{nd}\)</span> [%]</th>
+<th style="text-align: center;"><span class="math inline">\(J_{Pt}\)</span> [<span class="math inline">\(\text{m}^5/\text{s}^3\)</span>]</th>
+<th style="text-align: center;"><span class="math inline">\(K_L\)</span> [<span class="math inline">\(-\)</span>]</th>
+<th style="text-align: center;">Spread [pp]</th>
+<th style="text-align: center;">RMSD [%]</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(5.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(4.72\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.64\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(5.6524 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.507\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.25\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.42\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><strong><span class="math inline">\(7.5\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(7.52\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(8.99\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(5.6115 \times 10^{-5}\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.496\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.25\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(0.41\)</span></strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(12.5\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(12.92\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(9.98\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(5.6173 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.498\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.27\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.41\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><strong><span class="math inline">\(15.0\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(16.66\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(5.91\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(5.6167 \times 10^{-5}\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.498\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.09\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(0.41\)</span></strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(20.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(20.50\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2.34\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(5.6851 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.516\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.10\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.38\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(25.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(25.00\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2.78\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(6.0013 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.600\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.33\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.41\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(40.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(40.00\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(3.15\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(9.9665 \times 10^{-5}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2.658\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.25\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.41\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(60.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(60.00\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(4.72\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(3.2032 \times 10^{-4}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(8.542\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.26\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.41\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(80.0\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(80.00\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(8.83\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.9624 \times 10^{-3}\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(52.329\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.23\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(0.41\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
 </section>
 <section id="final-remarks" class="level2 page-columns page-full">
 <h2 class="anchored" data-anchor-id="final-remarks">Final remarks</h2>
-<p>Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a <span class="math inline">\(+14.8\%\)</span> pumping-power penalty due to downstream flow separation. Topology optimization across the full header discovers internal turning features (upper splitter lips and a lower-right dead-end ramp) that peel off streamtubes smoothly without corner separation, cutting maldistribution spread by over <span class="math inline">\(75\%\)</span> while simultaneously reducing total pressure loss by <span class="math inline">\(3.8\%\)</span> after Stage 2 sharpening.</p>
+<p>Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a <span class="math inline">\(+14.8\%\)</span> pumping-power penalty due to downstream flow separation. Topology optimization across the full header discovers internal turning features (upper splitter lips and a lower-right dead-end ramp) that peel off streamtubes smoothly without corner separation, cutting maldistribution spread by over <span class="math inline">\(75\%\)</span> while simultaneously reducing total pressure loss. Sweeping the solid volume fraction from <span class="math inline">\(5\%\)</span> to <span class="math inline">\(80\%\)</span> pinpoints the aerodynamic sweet spot around <strong><span class="math inline">\(7.5\%\text{--}15.0\%\)</span> solid</strong>, where slim turning vanes reduce pressure dissipation by up to <strong><span class="math inline">\(10.0\%\)</span></strong> before excessive blockage penalizes pumping power.</p>
 <section id="behind-the-simulation" class="level3 column-screen" style="text-align: center; padding: 40px 20px; background-color: #eee8d5; border-top: 1px solid #d3af37; margin-top: 80px;">
 <h3 class="anchored" data-anchor-id="behind-the-simulation">Behind the Simulation</h3>
-<p>Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (<code>adjointOptimisationFoam</code>) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on an intuitive internal flow problem, comparing how outer-wall deformation stacks up against full-domain topology discovery.</p>
+<p>Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (<code>adjointOptimisationFoam</code>) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on an intuitive internal flow problem, comparing how outer-wall deformation stacks up against full-domain topology discovery across a wide range of material budgets.</p>
 <div class="footer-list-container">
 <p>The workflow involved a complete continuous adjoint optimization pipeline:</p>
 <ul>
 <li><strong>Adjoint Setup:</strong> Configuring coupled primal (<code>simple</code>) and linear adjoint (<code>adjointSimple</code>) solvers in <strong>OpenFOAM v2606</strong> with <code>flowRatePartition</code> and <code>PtLosses</code> boundary objectives.</li>
 <li><strong>Shape Morphing:</strong> Parameterizing the bottom header wall with <code>volumetricBSplines</code> and driving deformation via <code>shapeFI</code> sensitivities and quadratic Armijo backtracking.</li>
-<li><strong>Topology Optimization:</strong> Implementing RAMP-penalized Brinkman resistance (<code>topOSource</code>) across the full header with a <code>fixedFluidZone</code> buffer and a <span class="math inline">\(25\%\)</span> solid volume constraint solved via MMA.</li>
-<li><strong>Crisp Interface Sharpening:</strong> Running a Stage 2 RAMP continuation pass (<code>manifold_top0_v25.0_sharp</code>) to eliminate intermediate grey porosity drag and sharpen the <span class="math inline">\(\beta = 0.5\)</span> vane boundaries.</li>
-<li><strong>Post-Processing:</strong> Quantifying flux-weighted total pressure dissipation and rendering flow structures in <strong>ParaView</strong> and <strong>Python</strong>.</li>
+<li><strong>Topology Optimization:</strong> Implementing RAMP-penalized Brinkman resistance (<code>topOSource</code>) across the full header with a <code>fixedFluidZone</code> buffer and solid volume constraints solved via MMA.</li>
+<li><strong>Crisp Interface Sharpening &amp; Parametric Sweep:</strong> Running 31 two-stage RAMP continuation cases (<span class="math inline">\(5\%\)</span> to <span class="math inline">\(80\%\)</span> solid) to eliminate intermediate grey porosity drag and map the pressure-drop versus uniformity Pareto front.</li>
+<li><strong>Post-Processing:</strong> Quantifying flux-weighted total pressure dissipation and rendering interactive flow visualizations in <strong>ParaView</strong> and <strong>Python</strong>.</li>
 </ul>
 </div>
 <p>Think this is cool? I am always looking for interesting fluid dynamics problems to solve. Let’s connect!</p>

@@ -96,7 +96,6 @@ Watching the porosity field evolve (Figure 6) is easily the coolest part of this
 ![Figure 6: Morphological nucleation of the internal turning vanes and $\beta = 0.5$ iso-contours (red) during Stage 1 topology optimization.](figs/topO_vane_evolution.png){group="topo"}
 :::
 
-
 To inspect the continuous transition between those snapshots, use the slider below to scrub through all 81 Stage 1 optimization cycles (`t000` to `t080`) and watch how the velocity streamlines reorganize as the $\beta = 0.5$ solid boundaries nucleate and sharpen:
 
 ```{=html}
@@ -104,7 +103,7 @@ To inspect the continuous transition between those snapshots, use the slider bel
   <img id="sliderImageVanes" src="figs/evolution_figures/flow_and_vanes_t000.png" style="width:100%; max-width:900px; border-radius: 5px;">
   
   <div style="margin-top: 15px;">
-    <p><strong>Optimisation Cycle: <span id="cycleValueVanes">80</span> / 80</strong></p>
+    <p><strong>Optimisation Cycle: <span id="cycleValueVanes">0</span> / 80</strong></p>
     <input type="range" min="0" max="80" value="0" step="1" id="sliderVanes" style="width:90%;">
   </div>
 
@@ -119,22 +118,13 @@ To inspect the continuous transition between those snapshots, use the slider bel
       for (let i = 0; i <= 80; i++) {
         const img = new Image();
         const frameName = i.toString().padStart(3, '0');
-        img.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
-      }
-
-      sliderVanes.addEventListener('input', function() {
-        const frameName = this.value.toString().padStart(3, '0');
-        imgDisplayVanes.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
+        img.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`; }  sliderVanes.addEventListener('input', function() { const frameName = this.value.toString().padStart(3, '0'); imgDisplayVanes.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
         if (cycleLabelVanes) cycleLabelVanes.textContent = this.value;
       });
     })();
   </script>
 </div>
 ```
-
-
-
-
 
 ::: {layout-ncol=1}
 ![Figure 7: Converged Stage 1 velocity magnitude field and streamlines overlaid with the $\beta = 0.5$ solid boundaries across the header.](figs/topO_final_flow_and_vanes.png){group="topo"}
@@ -164,23 +154,93 @@ Even after Stage 1 converges, intermediate transition cells ($\beta \in (0, 1)$)
 ![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.jpg){group="benchmark"}
 :::
 
+### Solid volume fraction sweep ($5\%$ to $80\%$)
+In the $25\%$ case above, the solid volume cap was picked as a reasonable starting guess. To see how much material the manifold actually needs to balance the branches, and where geometric constriction starts hurting pumping power, I ran a 31-point parametric sweep varying the target solid volume fraction from **$5.0\%$ to $80.0\%$** in $2.5\%$ steps. Every run used the exact same two-stage pipeline (80 smooth Stage 1 cycles at $b = 2$, followed by 30 sharpening cycles at $b = 10$ to reach $t = 110$).
+
+Figure 11 summarizes the trade-offs across all 31 designs:
+
+- **Loss coefficient $K_L$ (top):** Across the entire **$5.0\%$ to $25.0\%$** window, the topology-optimized designs beat the unobstructed empty header ($K_L = 1.663$). Pressure dissipation hits a global minimum between **$7.5\%$ and $15.0\%$ solid**, bottoming out at **$7.5\%$** ($K_L = 1.496$, $J_{Pt} = 5.6115 \times 10^{-5}\text{ m}^5/\text{s}^3$, a **$-10.0\%$** reduction versus baseline) and staying virtually flat through $15.0\%$ ($K_L = 1.498$). Above $25.0\%$, narrowing the flow passages causes viscous wall friction to rise exponentially, climbing to $K_L = 52.33$ ($31.5\times$ baseline) at $80.0\%$ solid. Comparing Stage 1 ($b = 2$) against Stage 2 ($b = 10$) also highlights why interface sharpening matters at high solid fractions: crisp boundaries remove artificial porous slip along the walls, revealing the true viscous penalty in tightly constricted channels.
+- **Branch maldistribution (middle):** Regardless of how much solid material is allowed, MMA and the adjoint gradients lock flow uniformity into a remarkably narrow band. Peak-to-peak spread stays between **$1.06\text{ pp}$** (at $47.5\%$) and **$1.38\text{ pp}$** (at $22.5\%$), while $\text{RMSD}$ hovers at **$0.38\%\text{--}0.42\%$** across the entire sweep.
+- **Binarization and volume tracking (bottom):** Stage 2 sharpening cuts the non-discreteness (grayness) metric $M_{nd}$ from $9\%\text{--}21\%$ down to **$1.6\%\text{--}11.3\%$**. Interestingly, $M_{nd}$ peaks between $10.0\%$ and $15.0\%$ solid ($5.9\%\text{--}11.3\%$) because the optimizer prefers keeping a semi-porous grey wedge in the lower-right corner rather than committing to a sharp wall, causing actual solid volume to slightly exceed the target cap. From $22.5\%$ onward, actual solid fraction tracks the target to two decimal places.
+
+::: {layout-ncol=1}
+![Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric.](figs/sweep_pareto_curves.jpg){group="sweep"}
+:::
+
+Inspecting the converged topologies across the sweep (Figure 12) shows how the optimizer allocates extra material as the budget increases. At **$5.0\%$**, it places only four thin upper splitter lips and a minimal fillet at the sixth branch. Between **$10.0\%$ and $20.0\%$**, it fills out the lower-right dead-end turning ramp without squeezing the main header. Once the budget exceeds **$25.0\%$**, all optimal turning features are already in place, so the solver dumps surplus solid onto the upper splitters, raises the bottom ramp, and eventually coats the vertical branch walls themselves, turning the manifold into narrow serpentine channels.
+
+::: {layout-ncol=1}
+![Figure 12: Converged Stage 2 topologies and velocity fields across selected solid volume fractions from 5.0% to 80.0%.](figs/sweep_topologies_grid.png){group="sweep"}
+:::
+
+Use the slider below to step through all 31 converged designs from **$5.0\%$ to $80.0\%$** solid in $2.5\%$ increments and watch how the vanes thicken and constrict the flow:
+
+```{=html}
+<div id="sweep-explorer" style="text-align: center; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+  <img id="sliderImageSweep" src="figs/sweep_flow_figures/flow_and_vanes_v05.0.png" style="width:100%; max-width:900px; border-radius: 5px;">
+  
+  <div style="margin-top: 15px;">
+    <p><strong>Target Solid Volume Fraction: <span id="solidValueSweep">5.0</span>%</strong></p>
+    <input type="range" min="0" max="30" value="0" step="1" id="sliderSweep" style="width:90%;">
+  </div>
+
+  <script>
+    (function() {
+      const sliderSweep = document.getElementById('sliderSweep');
+      const imgDisplaySweep = document.getElementById('sliderImageSweep');
+      const solidLabelSweep = document.getElementById('solidValueSweep');
+
+      if (!sliderSweep || !imgDisplaySweep) return;
+
+      const solidValues = [];
+      for (let i = 0; i <= 30; i++) {
+        const val = (5.0 + i * 2.5).toFixed(1);
+        solidValues.push(val);
+        const img = new Image();
+        const padded = val.padStart(4, '0');
+        img.src = `figs/sweep_flow_figures/flow_and_vanes_v${padded}.png`; }  sliderSweep.addEventListener('input', function() { const val = solidValues[parseInt(this.value, 10)]; const padded = val.padStart(4, '0'); imgDisplaySweep.src = `figs/sweep_flow_figures/flow_and_vanes_v${padded}.png`;
+        if (solidLabelSweep) solidLabelSweep.textContent = val;
+      });
+    })();
+  </script>
+</div>
+```
+
+Figure 13 and the summary table below compare the branch-by-branch flow shares across key solid fractions. At low solid budgets ($5.0\%\text{--}15.0\%$), `branch_1` sits slightly below ideal ($15.9\%\text{--}16.1\%$) while `branch_2` and `branch_5` peak near $17.0\%\text{--}17.4\%$. Once the solid fraction reaches $25.0\%$ and above, the branch distribution collapses onto a single invariant curve ranging smoothly from $\approx 17.2\%$ at `branch_1` to $\approx 15.9\%$ at `branch_6`, even as the pressure drop climbs by more than an order of magnitude.
+
+::: {layout-ncol=1}
+![Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split.](figs/sweep_branch_distributions.jpg){group="sweep"}
+:::
+
+| Target Solid [\%] | Actual Solid [\%] | Grayness $M_{nd}$ [\%] | $J_{Pt}$ [$\text{m}^5/\text{s}^3$] | $K_L$ [$-$] | Spread [pp] | RMSD [\%] |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| $5.0$ | $4.72$ | $1.64$ | $5.6524 \times 10^{-5}$ | $1.507$ | $1.25$ | $0.42$ |
+| **$7.5$** | **$7.52$** | **$8.99$** | **$5.6115 \times 10^{-5}$** | **$1.496$** | **$1.25$** | **$0.41$** |
+| $12.5$ | $12.92$ | $9.98$ | $5.6173 \times 10^{-5}$ | $1.498$ | $1.27$ | $0.41$ |
+| **$15.0$** | **$16.66$** | **$5.91$** | **$5.6167 \times 10^{-5}$** | **$1.498$** | **$1.09$** | **$0.41$** |
+| $20.0$ | $20.50$ | $2.34$ | $5.6851 \times 10^{-5}$ | $1.516$ | $1.10$ | $0.38$ |
+| $25.0$ | $25.00$ | $2.78$ | $6.0013 \times 10^{-5}$ | $1.600$ | $1.33$ | $0.41$ |
+| $40.0$ | $40.00$ | $3.15$ | $9.9665 \times 10^{-5}$ | $2.658$ | $1.25$ | $0.41$ |
+| $60.0$ | $60.00$ | $4.72$ | $3.2032 \times 10^{-4}$ | $8.542$ | $1.26$ | $0.41$ |
+| $80.0$ | $80.00$ | $8.83$ | $1.9624 \times 10^{-3}$ | $52.329$ | $1.23$ | $0.41$ |
+
 ## Final remarks
 
-Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a $+14.8\%$ pumping-power penalty due to downstream flow separation. Topology optimization across the full header discovers internal turning features (upper splitter lips and a lower-right dead-end ramp) that peel off streamtubes smoothly without corner separation, cutting maldistribution spread by over $75\%$ while simultaneously reducing total pressure loss by $3.8\%$ after Stage 2 sharpening.
+Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a $+14.8\%$ pumping-power penalty due to downstream flow separation. Topology optimization across the full header discovers internal turning features (upper splitter lips and a lower-right dead-end ramp) that peel off streamtubes smoothly without corner separation, cutting maldistribution spread by over $75\%$ while simultaneously reducing total pressure loss. Sweeping the solid volume fraction from $5\%$ to $80\%$ pinpoints the aerodynamic sweet spot around **$7.5\%\text{--}15.0\%$ solid**, where slim turning vanes reduce pressure dissipation by up to **$10.0\%$** before excessive blockage penalizes pumping power.
 
 ::: {.column-screen style="text-align: center; padding: 40px 20px; background-color: #eee8d5; border-top: 1px solid #d3af37; margin-top: 80px;"}
 ### Behind the Simulation
 
-Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (`adjointOptimisationFoam`) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on an intuitive internal flow problem, comparing how outer-wall deformation stacks up against full-domain topology discovery.
+Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (`adjointOptimisationFoam`) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on an intuitive internal flow problem, comparing how outer-wall deformation stacks up against full-domain topology discovery across a wide range of material budgets.
 
 ::: {.footer-list-container}
 The workflow involved a complete continuous adjoint optimization pipeline:
 
 - **Adjoint Setup:** Configuring coupled primal (`simple`) and linear adjoint (`adjointSimple`) solvers in **OpenFOAM v2606** with `flowRatePartition` and `PtLosses` boundary objectives.
 - **Shape Morphing:** Parameterizing the bottom header wall with `volumetricBSplines` and driving deformation via `shapeFI` sensitivities and quadratic Armijo backtracking.
-- **Topology Optimization:** Implementing RAMP-penalized Brinkman resistance (`topOSource`) across the full header with a `fixedFluidZone` buffer and a $25\%$ solid volume constraint solved via MMA.
-- **Crisp Interface Sharpening:** Running a Stage 2 RAMP continuation pass (`manifold_top0_v25.0_sharp`) to eliminate intermediate grey porosity drag and sharpen the $\beta = 0.5$ vane boundaries.
-- **Post-Processing:** Quantifying flux-weighted total pressure dissipation and rendering flow structures in **ParaView** and **Python**.
+- **Topology Optimization:** Implementing RAMP-penalized Brinkman resistance (`topOSource`) across the full header with a `fixedFluidZone` buffer and solid volume constraints solved via MMA.
+- **Crisp Interface Sharpening & Parametric Sweep:** Running 31 two-stage RAMP continuation cases ($5\%$ to $80\%$ solid) to eliminate intermediate grey porosity drag and map the pressure-drop versus uniformity Pareto front.
+- **Post-Processing:** Quantifying flux-weighted total pressure dissipation and rendering interactive flow visualizations in **ParaView** and **Python**.
 :::
 
 Think this is cool? I am always looking for interesting fluid dynamics problems to solve. Let's connect!
