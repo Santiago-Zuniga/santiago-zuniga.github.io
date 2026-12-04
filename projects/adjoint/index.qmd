@@ -164,7 +164,7 @@ Figure 11 summarizes the trade-offs across all 31 designs:
 - **Binarization and volume tracking (bottom):** Stage 2 sharpening cuts the non-discreteness (grayness) metric $M_{nd}$ from $9\%\text{--}21\%$ down to **$1.6\%\text{--}11.3\%$**. Interestingly, $M_{nd}$ peaks between $10.0\%$ and $15.0\%$ solid ($5.9\%\text{--}11.3\%$) because the optimizer prefers keeping a semi-porous grey wedge in the lower-right corner rather than committing to a sharp wall, causing actual solid volume to slightly exceed the target cap. From $22.5\%$ onward, actual solid fraction tracks the target to two decimal places.
 
 ::: {layout-ncol=1}
-![Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric.](figs/sweep_pareto_curves.jpg){group="sweep"}
+![Figure 11: Parametric sweep from 5% to 80% target solid fraction showing total pressure loss coefficient, branch maldistribution spread and RMSD, and the grayness binarization metric.](figs/sweep_pareto_curves.png){group="sweep"}
 :::
 
 Inspecting the converged topologies across the sweep (Figure 12) shows how the optimizer allocates extra material as the budget increases. At **$5.0\%$**, it places only four thin upper splitter lips and a minimal fillet at the sixth branch. Between **$10.0\%$ and $20.0\%$**, it fills out the lower-right dead-end turning ramp without squeezing the main header. Once the budget exceeds **$25.0\%$**, all optimal turning features are already in place, so the solver dumps surplus solid onto the upper splitters, raises the bottom ramp, and eventually coats the vertical branch walls themselves, turning the manifold into narrow serpentine channels.
@@ -209,7 +209,7 @@ Use the slider below to step through all 31 converged designs from **$5.0\%$ to 
 Figure 13 and the summary table below compare the branch-by-branch flow shares across key solid fractions. At low solid budgets ($5.0\%\text{--}15.0\%$), `branch_1` sits slightly below ideal ($15.9\%\text{--}16.1\%$) while `branch_2` and `branch_5` peak near $17.0\%\text{--}17.4\%$. Once the solid fraction reaches $25.0\%$ and above, the branch distribution collapses onto a single invariant curve ranging smoothly from $\approx 17.2\%$ at `branch_1` to $\approx 15.9\%$ at `branch_6`, even as the pressure drop climbs by more than an order of magnitude.
 
 ::: {layout-ncol=1}
-![Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split.](figs/sweep_branch_distributions.jpg){group="sweep"}
+![Figure 13: Per-branch outflow shares across solid volume fractions from 5% to 80% compared against the ideal 16.67% split.](figs/sweep_branch_distributions.png){group="sweep"}
 :::
 
 | Target Solid [\%] | Actual Solid [\%] | Grayness $M_{nd}$ [\%] | $J_{Pt}$ [$\text{m}^5/\text{s}^3$] | $K_L$ [$-$] | Spread [pp] | RMSD [\%] |
