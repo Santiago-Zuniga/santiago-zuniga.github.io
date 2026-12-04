@@ -172,7 +172,7 @@ window.Quarto = {
   <li><a href="#baseline-maldistribution" id="toc-baseline-maldistribution" class="nav-link" data-scroll-target="#baseline-maldistribution">Baseline maldistribution</a></li>
   <li><a href="#approach-1-outer-wall-b-spline-shape-optimization" id="toc-approach-1-outer-wall-b-spline-shape-optimization" class="nav-link" data-scroll-target="#approach-1-outer-wall-b-spline-shape-optimization">Approach 1: Outer-wall B-spline shape optimization</a></li>
   <li><a href="#approach-2-brinkman-topology-optimization-topo" id="toc-approach-2-brinkman-topology-optimization-topo" class="nav-link" data-scroll-target="#approach-2-brinkman-topology-optimization-topo">Approach 2: Brinkman topology optimization (<code>topO</code>)</a></li>
-  <li><a href="#cad-clean-crisp-vane-validation" id="toc-cad-clean-crisp-vane-validation" class="nav-link" data-scroll-target="#cad-clean-crisp-vane-validation">CAD-clean crisp vane validation</a></li>
+  <li><a href="#crisp-vane-sharpening-manifold_top0_v25.0_sharp" id="toc-crisp-vane-sharpening-manifold_top0_v25.0_sharp" class="nav-link" data-scroll-target="#crisp-vane-sharpening-manifold_top0_v25.0_sharp">Crisp vane sharpening (<code>manifold_top0_v25.0_sharp</code>)</a></li>
   <li><a href="#cross-design-comparison" id="toc-cross-design-comparison" class="nav-link" data-scroll-target="#cross-design-comparison">Cross-design comparison</a></li>
   </ul></li>
   <li><a href="#final-remarks" id="toc-final-remarks" class="nav-link" data-scroll-target="#final-remarks">Final remarks</a>
@@ -215,14 +215,14 @@ window.Quarto = {
 <p>To keep the focus on the optimization mechanics rather than complex meshing, I set up an intuitive toy benchmark: a 2D laminar six-branch dividing manifold (<span class="math inline">\(Re_H = 300\)</span>). Even in a simple rectangular header, static pressure recovery decelerates the main flow and starves the upstream branches while overloading the downstream ones. Using this test case, I pitted two adjoint-driven strategies against each other: morphing the outer bottom wall with volumetric B-splines versus letting Brinkman topology optimization nucleate internal turning vanes from scratch.</p>
 <section id="how-continuous-adjoint-optimization-works" class="level2">
 <h2 class="anchored" data-anchor-id="how-continuous-adjoint-optimization-works">How continuous adjoint optimization works</h2>
-<p>In traditional CFD design, you start with a geometry and compute how it performs. Inverse design flips that problem on its head: you define the performance you want—such as uniform flow distribution and low pressure drop—and ask how the geometry should change to get there.</p>
+<p>In traditional CFD design, you start with a geometry and compute how it performs. Inverse design flips that problem on its head: you define the performance you want (such as uniform flow distribution and low pressure drop) and ask how the geometry should change to get there.</p>
 <p>If a shape or porous domain is parameterized by <span class="math inline">\(N\)</span> design variables <span class="math inline">\(\boldsymbol{\alpha} = (\alpha_1, \dots, \alpha_N)\)</span>, computing gradients with finite differences requires perturbing each variable one by one and running <span class="math inline">\(N + 1\)</span> full flow simulations per optimization step. When <span class="math inline">\(N\)</span> reaches hundreds of B-spline control points or tens of thousands of porous cells, brute-force sensitivity analysis becomes impossible.</p>
 <p>The <strong>continuous adjoint method</strong> eliminates that bottleneck by solving a single linear companion PDE system whose computational cost is completely independent of <span class="math inline">\(N\)</span>. For steady, incompressible laminar flow, the primal velocity <span class="math inline">\(\mathbf{U}\)</span> and kinematic pressure <span class="math inline">\(p\)</span> satisfy conservation of mass and momentum:</p>
 <p><span class="math display">\[
 R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 \mathbf{R}_M(\mathbf{U}, p, \beta) = (\mathbf{U} \cdot \nabla)\mathbf{U} + \nabla p - \nu \nabla^2 \mathbf{U} + \alpha(\beta)\mathbf{U} = \mathbf{0}
 \]</span></p>
-<p>where <span class="math inline">\(\alpha(\beta)\mathbf{U}\)</span> is a Brinkman porous resistance term (identically zero for pure-fluid shape optimization). To find how a scalar performance objective <span class="math inline">\(J\)</span> responds to geometric or material changes without computing state perturbations <span class="math inline">\((\delta\mathbf{U}, \delta p)\)</span>, we form an <strong>augmented Lagrangian</strong> by weighting the governing residuals with two Lagrange multiplier fields—the <strong>adjoint velocity</strong> <span class="math inline">\(\mathbf{U}_a\)</span> and <strong>adjoint pressure</strong> <span class="math inline">\(p_a\)</span>:</p>
+<p>where <span class="math inline">\(\alpha(\beta)\mathbf{U}\)</span> is a Brinkman porous resistance term (identically zero for pure-fluid shape optimization). To find how a scalar performance objective <span class="math inline">\(J\)</span> responds to geometric or material changes without computing state perturbations <span class="math inline">\((\delta\mathbf{U}, \delta p)\)</span>, we form an <strong>augmented Lagrangian</strong> by weighting the governing residuals with two Lagrange multiplier fields, the <strong>adjoint velocity</strong> <span class="math inline">\(\mathbf{U}_a\)</span> and <strong>adjoint pressure</strong> <span class="math inline">\(p_a\)</span>:</p>
 <p><span class="math display">\[
 \mathcal{L}(\mathbf{U}, p, \boldsymbol{\alpha}; \mathbf{U}_a, p_a) = J - \int_{\Omega} \mathbf{U}_a \cdot \mathbf{R}_M \, d\Omega + \int_{\Omega} p_a R_C \, d\Omega
 \]</span></p>
@@ -231,11 +231,11 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 \nabla \cdot \mathbf{U}_a = 0, \qquad
 -(\mathbf{U} \cdot \nabla)\mathbf{U}_a + (\nabla \mathbf{U})^T \cdot \mathbf{U}_a + \nabla p_a - \nu \nabla^2 \mathbf{U}_a + \alpha(\beta)\mathbf{U}_a = \mathbf{0}
 \]</span></p>
-<p>Physically, this system mirrors the incompressible Navier–Stokes equations, except the negative convective term <span class="math inline">\(-(\mathbf{U}\cdot\nabla)\mathbf{U}_a\)</span> carries sensitivity information <strong>upstream</strong>—backward from the outlet boundaries where the objective is measured, through the flow domain, and directly onto the deformable walls or porous cells. Once OpenFOAM’s <code>adjointSimple</code> solver converges <span class="math inline">\((\mathbf{U}_a, p_a)\)</span>, a single surface or volume integral delivers the exact gradient with respect to every design variable simultaneously in just two PDE solves per cycle.</p>
+<p>Physically, this system mirrors the incompressible Navier-Stokes equations, except the negative convective term <span class="math inline">\(-(\mathbf{U}\cdot\nabla)\mathbf{U}_a\)</span> carries sensitivity information <strong>upstream</strong>, backward from the outlet boundaries where the objective is measured, through the flow domain, and directly onto the deformable walls or porous cells. Once OpenFOAM’s <code>adjointSimple</code> solver converges <span class="math inline">\((\mathbf{U}_a, p_a)\)</span>, a single surface or volume integral delivers the exact gradient with respect to every design variable simultaneously in just two PDE solves per cycle.</p>
 </section>
 <section id="simulation-details" class="level2">
 <h2 class="anchored" data-anchor-id="simulation-details">Simulation details</h2>
-<p>The baseline geometry is a planar dividing manifold with a <span class="math inline">\(560\text{ mm}\)</span> long header, an initial height of <span class="math inline">\(H_0 = 60\text{ mm}\)</span>, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by <span class="math inline">\(10\text{ mm}\)</span> in the spanwise direction with <code>empty</code> front and back patches to keep the simulations strictly 2D. A toy case, but simple ebough to understand the basics.</p>
+<p>The baseline geometry is a planar dividing manifold with a <span class="math inline">\(560\text{ mm}\)</span> long header, an initial height of <span class="math inline">\(H_0 = 60\text{ mm}\)</span>, six identical vertical outlet branches along the top wall, and a closed dead end at the right, see Figure 1. I extruded the mesh by <span class="math inline">\(10\text{ mm}\)</span> in the spanwise direction with <code>empty</code> front and back patches to keep the simulations strictly 2D. A toy case, but simple enough to understand the basics.</p>
 <p>The working fluid is a steady, incompressible laminar flow at <span class="math inline">\(Re_H = 300\)</span> (<span class="math inline">\(\nu = 1.0 \times 10^{-4}\text{ m}^2/\text{s}\)</span>, <span class="math inline">\(\rho = 1\text{ kg/m}^3\)</span>), entering from the left at a uniform <span class="math inline">\(0.5\text{ m/s}\)</span> with uniform static gauge pressure (<span class="math inline">\(p = 0\)</span>) at all six outlets and <code>noSlip</code> walls everywhere else.</p>
 <div class="quarto-layout-panel" data-layout-ncol="1">
 <div class="quarto-layout-row">
@@ -305,72 +305,98 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 </section>
 <section id="approach-2-brinkman-topology-optimization-topo" class="level3">
 <h3 class="anchored" data-anchor-id="approach-2-brinkman-topology-optimization-topo">Approach 2: Brinkman topology optimization (<code>topO</code>)</h3>
-<p>To break that pressure-drop versus uniformity trade-off, I switched to topology optimization (<code>topOSource</code> in <code>system/fvOptions</code>). Instead of moving boundaries, the solver assigns every interior cell a porosity indicator <span class="math inline">\(\beta \in [0, 1]\)</span> (where <span class="math inline">\(\beta = 0\)</span> is pure fluid and <span class="math inline">\(\beta = 1\)</span> is solid) and adds a Darcy-Brinkman momentum sink <span class="math inline">\(\alpha(\beta)\mathbf{U}\)</span> interpolated via a RAMP model. A thin buffer (<code>fixedFluidZone</code>) keeps solid material from blocking the walls or branch throats, while the Method of Moving Asymptotes (MMA) caps the total solid fraction at <span class="math inline">\(12\%\)</span>.</p>
-<p>I ran this in two stages over 110 cycles: 80 cycles with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (<code>manifold_top0_sharp</code>) to push grey intermediate cells toward a crisp <span class="math inline">\(0\text{--}1\)</span> solid-fluid boundary.</p>
+<p>To break that pressure-drop versus uniformity trade-off, I switched to topology optimization (<code>topOSource</code> in <code>system/fvOptions</code>) across the <strong>entire header domain</strong>. Instead of moving boundaries, the solver assigns every interior cell a porosity indicator <span class="math inline">\(\beta \in [0, 1]\)</span> (where <span class="math inline">\(\beta = 0\)</span> is pure fluid and <span class="math inline">\(\beta = 1\)</span> is solid) and adds a Darcy-Brinkman momentum sink <span class="math inline">\(\alpha(\beta)\mathbf{U}\)</span> interpolated via a RAMP model. A thin buffer (<code>fixedFluidZone</code>) keeps solid material from blocking the walls or branch throats, while the Method of Moving Asymptotes (MMA) caps the total solid fraction at <strong><span class="math inline">\(25\%\)</span></strong> of the header.</p>
+<p>I ran this in two stages over 110 cycles: 80 cycles (<code>manifold_top0_v25.0</code>) with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (<code>manifold_top0_v25.0_sharp</code>, reaching <span class="math inline">\(t = 110\)</span>) to push grey intermediate cells toward a crisp <span class="math inline">\(0\text{--}1\)</span> solid-fluid boundary.</p>
 <p>Figure 5 tracks how the optimizer balances all three metrics across the 80 Stage 1 cycles:</p>
 <ul>
-<li><strong>Normalized pressure loss (top):</strong> Total pressure dissipation divided by the unobstructed baseline (<code>1.0</code>). After a brief spike at Cycle 4 while diffuse grey resistance throttles the downstream branches, pressure loss drops below the empty-header baseline around Cycle 18 and settles near <span class="math inline">\(0.94\times\)</span> baseline.</li>
-<li><strong>Flow partition error (middle):</strong> The branch flow-rate maldistribution objective (log scale), which drops by nearly two orders of magnitude toward the <span class="math inline">\(5.0 \times 10^{-5}\)</span> target as the flow split equalizes.</li>
-<li><strong>Solid volume budget (bottom):</strong> The <code>topOVolume</code> constraint residual <span class="math inline">\(g_{\text{vol}}\)</span> (left axis, feasible when <span class="math inline">\(g_{\text{vol}} \le 0\)</span>) alongside the mean solid fraction in the active core (right axis). By Cycle 17, MMA locks the design onto the <span class="math inline">\(12\%\)</span> solid cap (<span class="math inline">\(g_{\text{vol}} \approx 0\)</span>, mean solid <span class="math inline">\(\approx 11.2\%\)</span>).</li>
+<li><strong>Normalized pressure loss (top):</strong> Total pressure dissipation divided by the unobstructed baseline (<code>1.0</code>). After a transient spike around Cycle 7 while diffuse grey resistance throttles the downstream branches, pressure loss drops below the empty-header baseline around Cycle 23 and settles near <span class="math inline">\(0.92\times\)</span> baseline.</li>
+<li><strong>Flow partition error (middle):</strong> The branch flow-rate maldistribution objective (log scale), which drops by nearly two orders of magnitude onto the <span class="math inline">\(5.0 \times 10^{-5}\)</span> target tolerance as the flow split equalizes.</li>
+<li><strong>Solid volume budget (bottom):</strong> The <code>topOVolume</code> constraint residual <span class="math inline">\(g_{\text{vol}}\)</span> (left axis, feasible when <span class="math inline">\(g_{\text{vol}} \le 0\)</span>) alongside the mean solid fraction in the header (right axis). By Cycle 16, MMA drives <span class="math inline">\(g_{\text{vol}}\)</span> to zero and locks the design onto the <span class="math inline">\(25\%\)</span> solid cap.</li>
 </ul>
 <div class="quarto-layout-panel" data-layout-ncol="1">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/topO_convergence.png" class="lightbox" data-gallery="topo" title="Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 12% solid volume constraint."><img src="figs/topO_convergence.png" class="img-fluid figure-img" alt="Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 12% solid volume constraint."></a></p>
-<figcaption>Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 12% solid volume constraint.</figcaption>
+<p><a href="figs/topO_convergence.png" class="lightbox" data-gallery="topo" title="Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 25% solid volume constraint."><img src="figs/topO_convergence.png" class="img-fluid figure-img" alt="Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 25% solid volume constraint."></a></p>
+<figcaption>Figure 5: Topology optimization convergence across 80 Stage 1 cycles: normalized pressure loss, partition objective error, and the 25% solid volume constraint.</figcaption>
 </figure>
 </div>
 </div>
 </div>
 </div>
-<p>Watching the porosity field evolve (Figure 6) is easily the coolest part of this workflow. After an initial transient while MMA enforces the <span class="math inline">\(12\%\)</span> volume cap, the diffuse grey resistance coalesces into four curved upper splitter lips right after <code>branch_1</code> through <code>branch_4</code>, plus a tapered turning ramp in the bottom-right corner beneath <code>branch_5</code> and <code>branch_6</code>. By Cycle 110, flow spread drops to just <span class="math inline">\(1.26\text{ pp}\)</span> while total pressure loss actually drops <span class="math inline">\(3.8\%\)</span> <em>below</em> the unobstructed baseline.</p>
+<p>Watching the porosity field evolve (Figure 6) is easily the coolest part of this workflow. After an initial diffuse resistance transient while MMA enforces the <span class="math inline">\(25\%\)</span> volume cap, the grey porosity coalesces by Cycle 20 into four curved upper splitter lips right after <code>branch_1</code> through <code>branch_4</code>, plus a continuous tapered turning ramp along the lower-right floor that fills the dead-end header cap. At the end of Stage 1 (<span class="math inline">\(t = 80\)</span>, Figure 7 and Figure 8), peak-to-peak flow spread drops to <span class="math inline">\(1.29\text{ pp}\)</span> (<span class="math inline">\(\text{RMSD} = 0.45\%\)</span>) while total pressure loss dips slightly below the unobstructed baseline (<span class="math inline">\(J_{Pt} = 6.2061 \times 10^{-5}\text{ m}^5/\text{s}^3\)</span>, <span class="math inline">\(-0.5\%\)</span>).</p>
 <div class="quarto-layout-panel" data-layout-ncol="1">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/topO_vane_evolution.png" class="lightbox" data-gallery="topo" title="Figure 6: Morphological nucleation of the internal turning vanes and \beta = 0.5 iso-contours (red) during Stage 1 topology optimization."><img src="figs/topO_vane_evolution.png" class="img-fluid figure-img" alt="Figure 6: Morphological nucleation of the internal turning vanes and \beta = 0.5 iso-contours (red) during Stage 1 topology optimization."></a></p>
+<p><a href="figs/topO_vane_evolution.jpg" class="lightbox" data-gallery="topo" title="Figure 6: Morphological nucleation of the internal turning vanes and \beta = 0.5 iso-contours (red) during Stage 1 topology optimization."><img src="figs/topO_vane_evolution.jpg" class="img-fluid figure-img" alt="Figure 6: Morphological nucleation of the internal turning vanes and \beta = 0.5 iso-contours (red) during Stage 1 topology optimization."></a></p>
 <figcaption>Figure 6: Morphological nucleation of the internal turning vanes and <span class="math inline">\(\beta = 0.5\)</span> iso-contours (red) during Stage 1 topology optimization.</figcaption>
 </figure>
 </div>
 </div>
 </div>
 </div>
+<p>To inspect the continuous transition between those snapshots, use the slider below to scrub through all 81 Stage 1 optimization cycles (<code>t000</code> to <code>t080</code>) and watch how the velocity streamlines reorganize as the <span class="math inline">\(\beta = 0.5\)</span> solid boundaries nucleate and sharpen:</p>
+<div id="vane-evolution-explorer" style="text-align: center; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+  <img id="sliderImageVanes" src="figs/evolution_figures/flow_and_vanes_t080.png" style="width:100%; max-width:900px; border-radius: 5px;">
+  
+  <div style="margin-top: 15px;">
+    <p><strong>Optimisation Cycle: <span id="cycleValueVanes">80</span> / 80</strong></p>
+    <input type="range" min="0" max="80" value="80" step="1" id="sliderVanes" style="width:90%;">
+  </div>
+
+  <script>
+    (function() {
+      const sliderVanes = document.getElementById('sliderVanes');
+      const imgDisplayVanes = document.getElementById('sliderImageVanes');
+      const cycleLabelVanes = document.getElementById('cycleValueVanes');
+
+      if (!sliderVanes || !imgDisplayVanes) return;
+
+      for (let i = 0; i <= 80; i++) {
+        const img = new Image();
+        const frameName = i.toString().padStart(3, '0');
+        img.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
+      }
+
+      sliderVanes.addEventListener('input', function() {
+        const frameName = this.value.toString().padStart(3, '0');
+        imgDisplayVanes.src = `figs/evolution_figures/flow_and_vanes_t${frameName}.png`;
+        if (cycleLabelVanes) cycleLabelVanes.textContent = this.value;
+      });
+    })();
+  </script>
+</div>
 <div class="quarto-layout-panel" data-layout-ncol="1">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/topO_final_flow_and_vanes.png" class="lightbox" data-gallery="topo" title="Figure 7: Converged Stage 1 topology optimization flow field and porosity layout inside the active design core."><img src="figs/topO_final_flow_and_vanes.png" class="img-fluid figure-img" alt="Figure 7: Converged Stage 1 topology optimization flow field and porosity layout inside the active design core."></a></p>
-<figcaption>Figure 7: Converged Stage 1 topology optimization flow field and porosity layout inside the active design core.</figcaption>
+<p><a href="figs/topO_final_flow_and_vanes.png" class="lightbox" data-gallery="topo" title="Figure 7: Converged Stage 1 velocity magnitude field and streamlines overlaid with the \beta = 0.5 solid boundaries across the header."><img src="figs/topO_final_flow_and_vanes.png" class="img-fluid figure-img" alt="Figure 7: Converged Stage 1 velocity magnitude field and streamlines overlaid with the \beta = 0.5 solid boundaries across the header."></a></p>
+<figcaption>Figure 7: Converged Stage 1 velocity magnitude field and streamlines overlaid with the <span class="math inline">\(\beta = 0.5\)</span> solid boundaries across the header.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="quarto-layout-panel" data-layout-ncol="1">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="figs/topO_branch_distribution.png" class="lightbox" data-gallery="topo" title="Figure 8: Branch volumetric flow distribution at Cycle 1, Cycle 6 (transient over-throttling), and Cycle 80."><img src="figs/topO_branch_distribution.png" class="img-fluid figure-img" alt="Figure 8: Branch volumetric flow distribution at Cycle 1, Cycle 6 (transient over-throttling), and Cycle 80."></a></p>
+<figcaption>Figure 8: Branch volumetric flow distribution at Cycle 1, Cycle 6 (transient over-throttling), and Cycle 80.</figcaption>
 </figure>
 </div>
 </div>
 </div>
 </div>
 </section>
-<section id="cad-clean-crisp-vane-validation" class="level3">
-<h3 class="anchored" data-anchor-id="cad-clean-crisp-vane-validation">CAD-clean crisp vane validation</h3>
-<p>Even after Stage 2 sharpening, a raw <span class="math inline">\(\beta = 0.5\)</span> threshold extraction leaves thin stagnant wall-buffer channels (inherited from <code>fixedFluidZone</code>), a small floating micro-island between <code>branch_2</code> and <code>branch_3</code>, and a dead-end corner cavity. To turn the topology-optimized layout into a manufacturable, pure-fluid geometry (<code>vanes_ideal.stl</code>), I reconstructed the <span class="math inline">\(\beta = 0.5\)</span> contours into two clean CAD features:</p>
-<ol type="1">
-<li><strong>Four flush upper splitter vanes (between Branches 1-2, 2-3, 3-4, and 4-5):</strong> Each vane starts at the downstream corner of branch <span class="math inline">\(i\)</span> with a smooth, rounded bullnose projecting into the header, then tapers smoothly upward to dock flush with the top header wall (<span class="math inline">\(y = 0.06\text{ m}\)</span>) right at the upstream corner of branch <span class="math inline">\(i+1\)</span>. This eliminates the four stagnant roof pockets and absorbs the floating micro-island between Branches 2 and 3.</li>
-<li><strong>One continuous lower-right turning ramp and end-wall block:</strong> Starting tangentially from the bottom wall (<span class="math inline">\(y = 0.00\text{ m}\)</span>) beneath Branch 4, the ramp rises smoothly beneath Branch 5 and Branch 6 before sweeping upward in a <span class="math inline">\(90^\circ\)</span> turning fillet to meet the downstream corner of Branch 6 at <span class="math inline">\(y = 0.06\text{ m}\)</span>, filling the entire dead-end header cap.</li>
-</ol>
-<div class="quarto-layout-panel" data-layout-ncol="1">
-<div class="quarto-layout-row">
-<div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><a href="figs/vanes_ideal_preview.png" class="lightbox" data-gallery="crisp" title="Figure 8: CAD-clean parametric vane geometry (vanes_ideal.stl) reconstructed from the \beta = 0.5 topology optimization layout."><img src="figs/vanes_ideal_preview.png" class="img-fluid figure-img" alt="Figure 8: CAD-clean parametric vane geometry (vanes_ideal.stl) reconstructed from the \beta = 0.5 topology optimization layout."></a></p>
-<figcaption>Figure 8: CAD-clean parametric vane geometry (<code>vanes_ideal.stl</code>) reconstructed from the <span class="math inline">\(\beta = 0.5\)</span> topology optimization layout.</figcaption>
-</figure>
-</div>
-</div>
-</div>
-</div>
-<p>I meshed this clean geometry with <code>snappyHexMesh</code> and <code>extrudeMesh</code>, stripped out all porous source terms, and ran a pure-fluid validation in <code>simpleFoam</code> (<code>manifold_ideal</code>, <span class="math inline">\(t = 346\)</span>) with strict <code>noSlip</code> walls. Eliminating both artificial Darcy drag and the stagnant roof and dead-end pockets drops total pressure dissipation to <strong><span class="math inline">\(5.7151 \times 10^{-5}\text{ m}^5/\text{s}^3\)</span></strong> (<span class="math inline">\(K_L = 1.524\)</span>, a <strong><span class="math inline">\(-8.3\%\)</span></strong> reduction relative to the straight baseline, beating even the porous <code>topO</code> design). Because the flush roof vanes sit shallower than the porous splitter lips while the lower-right ramp lifts fluid into the middle branches, <code>branch_2</code> (<span class="math inline">\(16.7\%\)</span>) and <code>branch_5</code> (<span class="math inline">\(16.8\%\)</span>) hit the <span class="math inline">\(16.67\%\)</span> target and <code>branch_6</code> drops from <span class="math inline">\(18.3\%\)</span> to <span class="math inline">\(15.1\%\)</span>, while <code>branch_3</code> (<span class="math inline">\(18.7\%\)</span>) and <code>branch_4</code> (<span class="math inline">\(18.8\%\)</span>) take slightly more flow (<code>branch_1</code> sits at <span class="math inline">\(13.8\%\)</span>), yielding a peak-to-peak spread of <strong><span class="math inline">\(5.01\text{ pp}\)</span></strong> (<span class="math inline">\(\text{RMSD} = 1.81\%\)</span>, <span class="math inline">\(-7.6\%\)</span> vs.&nbsp;baseline).</p>
+<section id="crisp-vane-sharpening-manifold_top0_v25.0_sharp" class="level3">
+<h3 class="anchored" data-anchor-id="crisp-vane-sharpening-manifold_top0_v25.0_sharp">Crisp vane sharpening (<code>manifold_top0_v25.0_sharp</code>)</h3>
+<p>Even after Stage 1 converges, intermediate transition cells (<span class="math inline">\(\beta \in (0, 1)\)</span>) along the vane boundaries still introduce minor artificial Darcy drag. Running the 30-cycle RAMP sharpening stage (<code>manifold_top0_v25.0_sharp</code>, <span class="math inline">\(t = 110\)</span>) drives those grey interface cells toward a crisp <span class="math inline">\(0\text{--}1\)</span> solid-fluid boundary. Eliminating that diffuse boundary drag drops total pressure dissipation further to <strong><span class="math inline">\(6.0006 \times 10^{-5}\text{ m}^5/\text{s}^3\)</span></strong> (<span class="math inline">\(K_L = 1.600\)</span>, a <strong><span class="math inline">\(-3.8\%\)</span></strong> reduction relative to the unobstructed baseline) while holding branch flow spread at <strong><span class="math inline">\(1.33\text{ pp}\)</span></strong> (<span class="math inline">\(-75.6\%\)</span>, <span class="math inline">\(\text{RMSD} = 0.44\%\)</span>).</p>
 </section>
 <section id="cross-design-comparison" class="level3">
 <h3 class="anchored" data-anchor-id="cross-design-comparison">Cross-design comparison</h3>
@@ -407,18 +433,18 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 <td style="text-align: center;"><span class="math inline">\(0.55\)</span></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Porous TopO (<span class="math inline">\(t = 110\)</span>)</td>
-<td style="text-align: center;"><span class="math inline">\(5.9987 \times 10^{-5}\)</span> (<span class="math inline">\(-3.8\%\)</span>)</td>
-<td style="text-align: center;"><span class="math inline">\(1.600\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(1.26\)</span> (<span class="math inline">\(-76.7\%\)</span>)</td>
-<td style="text-align: center;"><span class="math inline">\(0.44\)</span></td>
+<td style="text-align: left;">Porous TopO (<span class="math inline">\(t = 80\)</span>)</td>
+<td style="text-align: center;"><span class="math inline">\(6.2061 \times 10^{-5}\)</span> (<span class="math inline">\(-0.5\%\)</span>)</td>
+<td style="text-align: center;"><span class="math inline">\(1.655\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(1.29\)</span> (<span class="math inline">\(-76.2\%\)</span>)</td>
+<td style="text-align: center;"><span class="math inline">\(0.45\)</span></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><strong>Crisp Vane Mesh (<span class="math inline">\(t = 346\)</span>)</strong></td>
-<td style="text-align: center;"><strong><span class="math inline">\(5.7151 \times 10^{-5}\)</span> (<span class="math inline">\(-8.3\%\)</span>)</strong></td>
-<td style="text-align: center;"><strong><span class="math inline">\(1.524\)</span></strong></td>
-<td style="text-align: center;"><strong><span class="math inline">\(5.01\)</span> (<span class="math inline">\(-7.6\%\)</span>)</strong></td>
-<td style="text-align: center;"><strong><span class="math inline">\(1.81\)</span></strong></td>
+<td style="text-align: left;"><strong>Crisp Vane Mesh (<span class="math inline">\(t = 110\)</span>)</strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(6.0006 \times 10^{-5}\)</span> (<span class="math inline">\(-3.8\%\)</span>)</strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.600\)</span></strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(1.33\)</span> (<span class="math inline">\(-75.6\%\)</span>)</strong></td>
+<td style="text-align: center;"><strong><span class="math inline">\(0.44\)</span></strong></td>
 </tr>
 </tbody>
 </table>
@@ -439,7 +465,7 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 <div class="quarto-layout-cell" style="flex-basis: 100.0%;justify-content: flex-start;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><a href="figs/manifold_velocity_comparison.png" class="lightbox" data-gallery="benchmark" title="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."><img src="figs/manifold_velocity_comparison.png" class="img-fluid figure-img" alt="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."></a></p>
+<p><a href="figs/manifold_velocity_comparison.jpg" class="lightbox" data-gallery="benchmark" title="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."><img src="figs/manifold_velocity_comparison.jpg" class="img-fluid figure-img" alt="Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at Re_H = 300."></a></p>
 <figcaption>Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at <span class="math inline">\(Re_H = 300\)</span>.</figcaption>
 </figure>
 </div>
@@ -450,18 +476,17 @@ R_C(\mathbf{U}) = \nabla \cdot \mathbf{U} = 0, \qquad
 </section>
 <section id="final-remarks" class="level2 page-columns page-full">
 <h2 class="anchored" data-anchor-id="final-remarks">Final remarks</h2>
-<p>Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a <span class="math inline">\(+14.8\%\)</span> pumping-power penalty due to downstream flow separation. Topology optimization discovers internal turning features (upper splitter lips and a lower-right ramp) that cut both pressure loss and maldistribution simultaneously, and reconstructing those contours into a clean CAD geometry (<code>vanes_ideal.stl</code>) pushes total pressure savings even further to <span class="math inline">\(-8.3\%\)</span>.</p>
-<p>If I revisit this setup, the natural next step is taking this clean CAD-grade vane geometry and running a fast boundary-based B-spline shape optimization pass on the vane bullnoses and ramp profile to lock in sub-<span class="math inline">\(1.5\text{ pp}\)</span> branch uniformity without porous artifacts.</p>
+<p>Comparing all four flow fields side by side in Figure 10 highlights how each method behaves physically. Outer-wall shape optimization equalizes the outlets by throttling the header, paying a <span class="math inline">\(+14.8\%\)</span> pumping-power penalty due to downstream flow separation. Topology optimization across the full header discovers internal turning features (upper splitter lips and a lower-right dead-end ramp) that peel off streamtubes smoothly without corner separation, cutting maldistribution spread by over <span class="math inline">\(75\%\)</span> while simultaneously reducing total pressure loss by <span class="math inline">\(3.8\%\)</span> after Stage 2 sharpening.</p>
 <section id="behind-the-simulation" class="level3 column-screen" style="text-align: center; padding: 40px 20px; background-color: #eee8d5; border-top: 1px solid #d3af37; margin-top: 80px;">
 <h3 class="anchored" data-anchor-id="behind-the-simulation">Behind the Simulation</h3>
-<p>Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (<code>adjointOptimisationFoam</code>) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on a classic internal flow problem, taking the result all the way from a porous density field to a validated body-fitted mesh.</p>
+<p>Most engineers know OpenFOAM for forward CFD analysis, but its built-in continuous adjoint framework (<code>adjointOptimisationFoam</code>) is an underrated tool for automated design. I put this benchmark together to test both shape morphing and Brinkman topology optimization side by side on an intuitive internal flow problem, comparing how outer-wall deformation stacks up against full-domain topology discovery.</p>
 <div class="footer-list-container">
-<p>The workflow involved a complete adjoint-to-CAD validation pipeline:</p>
+<p>The workflow involved a complete continuous adjoint optimization pipeline:</p>
 <ul>
 <li><strong>Adjoint Setup:</strong> Configuring coupled primal (<code>simple</code>) and linear adjoint (<code>adjointSimple</code>) solvers in <strong>OpenFOAM v2606</strong> with <code>flowRatePartition</code> and <code>PtLosses</code> boundary objectives.</li>
 <li><strong>Shape Morphing:</strong> Parameterizing the bottom header wall with <code>volumetricBSplines</code> and driving deformation via <code>shapeFI</code> sensitivities and quadratic Armijo backtracking.</li>
-<li><strong>Topology Optimization:</strong> Implementing RAMP-penalized Brinkman resistance (<code>topOSource</code>) with a <code>fixedFluidZone</code> buffer and a <span class="math inline">\(12\%\)</span> solid volume constraint solved via MMA across two continuation stages.</li>
-<li><strong>Body-Fitted Validation:</strong> Extracting the <span class="math inline">\(\beta = 0.5\)</span> iso-surface into a watertight STL, generating a 2D cut-cell grid with <code>snappyHexMesh</code> and <code>extrudeMesh</code>, and verifying performance in <code>simpleFoam</code> with zero artificial porosity.</li>
+<li><strong>Topology Optimization:</strong> Implementing RAMP-penalized Brinkman resistance (<code>topOSource</code>) across the full header with a <code>fixedFluidZone</code> buffer and a <span class="math inline">\(25\%\)</span> solid volume constraint solved via MMA.</li>
+<li><strong>Crisp Interface Sharpening:</strong> Running a Stage 2 RAMP continuation pass (<code>manifold_top0_v25.0_sharp</code>) to eliminate intermediate grey porosity drag and sharpen the <span class="math inline">\(\beta = 0.5\)</span> vane boundaries.</li>
 <li><strong>Post-Processing:</strong> Quantifying flux-weighted total pressure dissipation and rendering flow structures in <strong>ParaView</strong> and <strong>Python</strong>.</li>
 </ul>
 </div>
