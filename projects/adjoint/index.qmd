@@ -151,7 +151,7 @@ Even after Stage 1 converges, intermediate transition cells ($\beta \in (0, 1)$)
 :::
 
 ::: {layout-ncol=1}
-![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.jpg){group="benchmark"}
+![Figure 10: Side-by-side velocity magnitude contours and streamlines across all four designs at $Re_H = 300$.](figs/manifold_velocity_comparison.png){group="benchmark"}
 :::
 
 ### Solid volume fraction sweep ($5\%$ to $80\%$)
