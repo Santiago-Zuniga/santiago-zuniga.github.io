@@ -101,7 +101,7 @@ To inspect the continuous transition between those snapshots, use the slider bel
 
 ```{=html}
 <div id="vane-evolution-explorer" style="text-align: center; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 30px;">
-  <img id="sliderImageVanes" src="figs/evolution_figures/flow_and_vanes_t080.png" style="width:100%; max-width:900px; border-radius: 5px;">
+  <img id="sliderImageVanes" src="figs/evolution_figures/flow_and_vanes_t000.png" style="width:100%; max-width:900px; border-radius: 5px;">
   
   <div style="margin-top: 15px;">
     <p><strong>Optimisation Cycle: <span id="cycleValueVanes">80</span> / 80</strong></p>
