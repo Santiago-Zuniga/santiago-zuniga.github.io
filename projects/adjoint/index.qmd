@@ -105,7 +105,7 @@ To inspect the continuous transition between those snapshots, use the slider bel
   
   <div style="margin-top: 15px;">
     <p><strong>Optimisation Cycle: <span id="cycleValueVanes">80</span> / 80</strong></p>
-    <input type="range" min="0" max="80" value="80" step="1" id="sliderVanes" style="width:90%;">
+    <input type="range" min="0" max="80" value="0" step="1" id="sliderVanes" style="width:90%;">
   </div>
 
   <script>
