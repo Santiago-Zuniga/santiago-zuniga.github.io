@@ -78,7 +78,7 @@ However, looking at the deformed wall profile (Figure 3) and the resulting veloc
 ### Approach 2: Brinkman topology optimization (`topO`)
 To break that pressure-drop versus uniformity trade-off, I switched to topology optimization (`topOSource` in `system/fvOptions`) across the **entire header domain**. Instead of moving boundaries, the solver assigns every interior cell a porosity indicator $\beta \in [0, 1]$ (where $\beta = 0$ is pure fluid and $\beta = 1$ is solid) and adds a Darcy-Brinkman momentum sink $\alpha(\beta)\mathbf{U}$ interpolated via a RAMP model. A thin buffer (`fixedFluidZone`) keeps solid material from blocking the walls or branch throats, while the Method of Moving Asymptotes (MMA) caps the total solid fraction at **$25\%$** of the header.
 
-I ran this in two stages over 110 cycles: 80 cycles (`manifold_top0_v25.0`) with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (`manifold_top0_v25.0_sharp`, reaching $t = 110$) to push grey intermediate cells toward a crisp $0\text{--}1$ solid-fluid boundary.
+I ran this in two stages over 110 cycles: 80 cycles with moderate RAMP curvature so gradients could propagate smoothly across the header, followed by 30 sharpening cycles (reaching $t = 110$) to push grey intermediate cells toward a crisp $0\text{--}1$ solid-fluid boundary.
 
 Figure 5 tracks how the optimizer balances all three metrics across the 80 Stage 1 cycles:
 
@@ -134,8 +134,8 @@ To inspect the continuous transition between those snapshots, use the slider bel
 ![Figure 8: Branch volumetric flow distribution at Cycle 1, Cycle 6 (transient over-throttling), and Cycle 80.](figs/topO_branch_distribution.png){group="topo"}
 :::
 
-### Crisp vane sharpening (`manifold_top0_v25.0_sharp`)
-Even after Stage 1 converges, intermediate transition cells ($\beta \in (0, 1)$) along the vane boundaries still introduce minor artificial Darcy drag. Running the 30-cycle RAMP sharpening stage (`manifold_top0_v25.0_sharp`, $t = 110$) drives those grey interface cells toward a crisp $0\text{--}1$ solid-fluid boundary. Eliminating that diffuse boundary drag drops total pressure dissipation further to **$6.0006 \times 10^{-5}\text{ m}^5/\text{s}^3$** ($K_L = 1.600$, a **$-3.8\%$** reduction relative to the unobstructed baseline) while holding branch flow spread at **$1.33\text{ pp}$** ($-75.6\%$, $\text{RMSD} = 0.44\%$).
+### Crisp vane sharpening
+Even after Stage 1 converges, intermediate transition cells ($\beta \in (0, 1)$) along the vane boundaries still introduce minor artificial Darcy drag. Running the 30-cycle RAMP sharpening stage ($t = 110$) drives those grey interface cells toward a crisp $0\text{--}1$ solid-fluid boundary. Eliminating that diffuse boundary drag drops total pressure dissipation further to **$6.0006 \times 10^{-5}\text{ m}^5/\text{s}^3$** ($K_L = 1.600$, a **$-3.8\%$** reduction relative to the unobstructed baseline) while holding branch flow spread at **$1.33\text{ pp}$** ($-75.6\%$, $\text{RMSD} = 0.44\%$).
 
 ### Cross-design comparison
 
