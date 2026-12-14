@@ -72,7 +72,7 @@ However, looking at the deformed wall profile (Figure 3) and the resulting veloc
 :::
 
 ::: {layout-ncol=1}
-![Figure 4: Converged velocity magnitude contour at Shape Optimization Cycle 20, showing core jet acceleration over the crest and flow separation in the downstream trough.](figs/manifold_velocity_contour.png){group="shape"}
+![Figure 4: Converged velocity magnitude contour at Shape Optimization Cycle 20, showing core jet acceleration over the crest and flow separation in the downstream trough.](figs/manifold_velocity_contour.jpg){group="shape"}
 :::
 
 ### Approach 2: Brinkman topology optimization (`topO`)
